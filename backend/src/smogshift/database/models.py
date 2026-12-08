@@ -695,3 +695,42 @@ def _prevent_snapshot_update(_mapper, _connection, _target) -> None:
 @event.listens_for(Snapshot, "before_delete")
 def _prevent_snapshot_delete(_mapper, _connection, _target) -> None:
     raise ValueError("Snapshots are immutable and cannot be deleted.")
+
+# B03 explicit reviewed evidence and append-only operational source bindings.
+class RegulatoryReview(Base):
+    __tablename__ = "regulatory_reviews"
+    review_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False)
+    site_id: Mapped[str] = mapped_column(ForeignKey("worksites.site_id"), nullable=False)
+    jurisdiction_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    reviewer_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(Text, nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    valid_from: Mapped[str] = mapped_column(String(32), nullable=False)
+    valid_until: Mapped[str] = mapped_column(String(32), nullable=False)
+    evidence_json: Mapped[str] = mapped_column(Text, nullable=False)
+    source_version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class RegulatoryChange(Base):
+    __tablename__ = "regulatory_changes"
+    change_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    jurisdiction_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_document_id: Mapped[str] = mapped_column(ForeignKey("regulatory_documents.document_id"), nullable=False)
+    affected_document_id: Mapped[str] = mapped_column(ForeignKey("regulatory_documents.document_id"), nullable=False)
+    relationship: Mapped[str] = mapped_column(String(32), nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(Text, nullable=False)
+    __table_args__ = (CheckConstraint("relationship IN ('supersedes','revokes')", name="ck_reg_change_kind"),)
+
+
+class OperationalBinding(Base):
+    __tablename__ = "operational_bindings"
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("snapshots.snapshot_id"), primary_key=True)
+    review_id: Mapped[str] = mapped_column(ForeignKey("regulatory_reviews.review_id"), nullable=False)
+    scenario_set_id: Mapped[str] = mapped_column(ForeignKey("scenario_sets.scenario_set_id"), nullable=False)
+    source_version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+for immutable_model in (RegulatoryReview, RegulatoryChange, OperationalBinding):
+    event.listen(immutable_model, "before_update", _prevent_snapshot_update)
+    event.listen(immutable_model, "before_delete", _prevent_snapshot_delete)

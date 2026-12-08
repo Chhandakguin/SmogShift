@@ -16,7 +16,7 @@
 **Goal:** Deliver Round 1 SQLite persistence, validated scheduling inputs, snapshot readiness, import confirmation, six-industry synthetic inputs and organization-scoped data access.
 
 ### Phase 3: B03 — Regulatory, Snapshot & Forecast Ingestion
-**Status:** Pending
+**Status:** Complete (Accepted for simulation-based solver development; operational release gates preserved)
 **Depends on:** Phase 2 (`B02`)
 **Goal:** Integrate validated snapshots with regulatory ingestion/review and environmental forecast and scenario generation (`docs/FLOWS.md`).
 

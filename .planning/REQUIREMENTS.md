@@ -22,3 +22,15 @@
 | Organization-scoped access | `database/repository.py` | Same-organization retrieval, foreign snapshot/plan rejection and relational isolation matrix |
 
 Implementation paths above are relative to `backend/src/smogshift` except Alembic revisions under `backend/migrations`. Acceptance tests are under `backend/tests`. B06 owns authenticated API authorization, B08 owns Gemini integration, and B09 owns benchmark execution.
+
+
+## B03 acceptance trace
+
+| Requirement | Implementation | Targeted evidence |
+| --- | --- | --- |
+| Open-Meteo `cams_global` ingestion, local-window normalization & freshness | `services/forecasts.py` | `test_forecasts_scenarios.py` (30s deadline, UTC->local slots, no zero-fill, 2h TTL, future/NaN rejection) |
+| Uncertainty scenarios & `V01` dominance/duplicate detection | `services/scenarios.py` | `test_forecasts_scenarios.py` (5 clamped scenarios, equal coverage, negative conc rejection) |
+| CAQM HTTPS retrieval, PyMuPDF/HTML parsing, reviewed rules & fail-closed eligibility | `services/regulatory.py`, `services/regulatory_review.py`, `services/eligibility.py` | `test_regulatory_eligibility.py` (allowlist, streaming limit, PyMuPDF, 1h TTL, fail-closed checks) |
+| 9-entity persistence, migration `0003` & DB-derived operational readiness | `services/b03_persistence.py`, `services/operational.py`, `services/snapshots.py`, Alembic `0003` | `test_b03_integration.py`, `test_b03_consumption.py` (190 tests independently passed, 66 manifest hashes verified) |
+
+**Preserved Operational Release Gates:** Authenticated review (`B06`), regulatory supersession reconciliation, authoritative input consistency, and source freshness.

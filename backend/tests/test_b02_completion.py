@@ -39,7 +39,7 @@ def test_fresh_and_empty_upgrade(tmp_path, existing):
         migrate(path, "0001")
     migrate(path, "head")
     with sqlite3.connect(path) as db:
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0002",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0003",)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

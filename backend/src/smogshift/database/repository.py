@@ -38,6 +38,13 @@ class OrganizationRepository:
             raise LookupError("Snapshot unavailable in this organization")
         return require_optimization_ready(snapshot)
 
+    def ready_operational_input(self, snapshot_id: str, *, now=None) -> OptimizationInput:
+        from smogshift.services.snapshots import require_operational_ready
+        snapshot = self.get(Snapshot, snapshot_id)
+        if snapshot is None:
+            raise LookupError("Snapshot unavailable in this organization")
+        return require_operational_ready(self._session, snapshot, self._organization_id, now=now)
+
     def _plan_inputs(self, plan_id: str) -> OptimizationInput | None:
         plan = self.get(CandidatePlan, plan_id)
         if plan is None:

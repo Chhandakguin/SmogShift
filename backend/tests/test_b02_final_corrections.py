@@ -29,7 +29,9 @@ def populated_db(tmp_path_factory):
                 for col in table.columns:
                     if col.computed is not None:
                         continue
-                    if col.name == "potential_income_gap_paise":
+                    if col.name == "relationship":
+                        row[col.name] = "supersedes"
+                    elif col.name == "potential_income_gap_paise":
                         row[col.name] = 0
                     elif col.foreign_keys:
                         fk = next(iter(col.foreign_keys))

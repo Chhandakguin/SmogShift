@@ -30,6 +30,8 @@ et-xmlfile==2.0.0
     # via openpyxl
 fastapi==0.165.2
     # via -r backend/requirements.in
+flatbuffers==25.12.19
+    # via onnxruntime
 h11==0.16.0
     # via
     #   httpcore
@@ -54,10 +56,16 @@ mako==1.4.3
     # via alembic
 markupsafe==3.0.4
     # via mako
+networkx==3.7
+    # via pymupdf
 numpy==2.5.5
     # via
+    #   onnxruntime
     #   ortools
     #   pandas
+    #   pymupdf
+onnxruntime==1.32.0
+    # via pymupdf
 openpyxl==3.1.5
     # via -r backend/requirements.in
 opentelemetry-api==1.46.1
@@ -65,7 +73,9 @@ opentelemetry-api==1.46.1
 ortools==9.15.6755
     # via -r backend/requirements.in
 packaging==26.4
-    # via pytest
+    # via
+    #   onnxruntime
+    #   pytest
 pandas==3.1.2
     # via
     #   -r backend/requirements.in
@@ -73,7 +83,11 @@ pandas==3.1.2
 pluggy==1.7.0
     # via pytest
 protobuf==6.33.6
-    # via ortools
+    # via
+    #   onnxruntime
+    #   ortools
+psutil==7.2.2
+    # via pymupdf
 pydantic==2.14.4
     # via
     #   -r backend/requirements.in
@@ -82,6 +96,19 @@ pydantic-core==2.50.5
     # via pydantic
 pygments==2.21.0
     # via pytest
+pymupdf==2.2
+    # via
+    #   -r backend/requirements.in
+    #   pymupdf-layout
+    #   pymupdf4llm
+pymupdf-layout==2.2
+    # via
+    #   pymupdf
+    #   pymupdf4llm
+pymupdf4llm==2.2
+    # via
+    #   pymupdf
+    #   pymupdf-layout
 pytest==9.2.0
     # via -r backend/requirements.in
 python-dateutil==4.0.0
@@ -89,7 +116,9 @@ python-dateutil==4.0.0
 python-dotenv==1.2.4
     # via uvicorn
 pyyaml==6.0.4
-    # via uvicorn
+    # via
+    #   pymupdf
+    #   uvicorn
 sortedcontainers==2.4.0
     # via hypothesis
 sqlalchemy==2.1.10
@@ -98,6 +127,8 @@ sqlalchemy==2.1.10
     #   alembic
 starlette==1.10.0
     # via fastapi
+tabulate==0.10.0
+    # via pymupdf
 typing-extensions==4.16.0
     # via
     #   alembic
