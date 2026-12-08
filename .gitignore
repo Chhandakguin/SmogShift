@@ -53,6 +53,7 @@ htmlcov/
 .nyc_output/
 test-results/
 playwright-report/
+.pytest_tmp/
 
 # Explicitly retained (never ignore):
 !.env.example

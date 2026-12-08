@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Coding\\SmogShift\\backend\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "tests/test_imports_snapshots.py",
+    "-q",
+    "--tb=short"
+  ],
+  "budget_seconds": 120,
+  "duration_seconds": 16.921,
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 10.21s\n",
+  "stderr": ""
+}

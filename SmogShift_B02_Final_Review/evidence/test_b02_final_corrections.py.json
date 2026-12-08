@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Coding\\SmogShift\\backend\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "tests/test_b02_final_corrections.py",
+    "-q",
+    "--tb=short"
+  ],
+  "budget_seconds": 120,
+  "duration_seconds": 18.988,
+  "exit_code": 1,
+  "stdout": ".........................................F.............................. [ 74%]\n.........................                                                [100%]\n================================== FAILURES ===================================\n_ test_database_rejects_cross_organization_reference[update-solver_stage_results-plan_id-candidate_plans-plan_id] _\ntests\\test_b02_final_corrections.py:76: in test_database_rejects_cross_organization_reference\n    with pytest.raises(IntegrityError, match=\"FOREIGN KEY\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: Regex pattern did not match.\nE     Expected regex: 'FOREIGN KEY'\nE     Actual message: \"(sqlite3.IntegrityError) UNIQUE constraint failed: solver_stage_results.plan_id, solver_stage_results.stage_index\\n[SQL: UPDATE solver_stage_results SET plan_id=? WHERE solver_stage_results.stage_result_id = ?]\\n[parameters: ('candidate_plans_B', 'solver_stage_results_A')]\\n(Background on this error at: https://sqlalche.me/e/21/gkpj)\"\n============================== warnings summary ===============================\ntests/test_b02_final_corrections.py::test_database_rejects_cross_organization_reference[insert-candidate_plans-run_id-optimization_runs-run_id]\n  D:\\Coding\\SmogShift\\backend\\.venv\\Lib\\site-packages\\alembic\\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.\n    util.warn_deprecated(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_b02_final_corrections.py::test_database_rejects_cross_organization_reference[update-solver_stage_results-plan_id-candidate_plans-plan_id]\n1 failed, 96 passed, 1 warning in 13.43s\n",
+  "stderr": ""
+}

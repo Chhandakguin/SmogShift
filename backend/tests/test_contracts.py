@@ -54,3 +54,10 @@ def test_candidate_target_non_negative() -> None:
     """Verify CandidateTarget accepts valid non-negative integer tuples."""
     ct = CandidateTarget(target_b_paise=50000, target_u_slots=16, target_t_score=100)
     assert ct.target_b_paise == 50000
+
+
+def test_h23_rejects_projected_below_owed():
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError, match="H23"):
+        WageProjection(worker_id="W", baseline_pay_paise=100, projected_pay_paise=99, owed_pay_paise=100)

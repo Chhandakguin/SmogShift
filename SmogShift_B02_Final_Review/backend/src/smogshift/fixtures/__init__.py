@@ -1,0 +1,1 @@
+"""SmogShift synthetic fixtures package."""

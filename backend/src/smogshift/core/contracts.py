@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 
 class ActivityState(StrEnum):
@@ -40,6 +40,13 @@ class WageProjection(BaseModel):
     baseline_pay_paise: int = Field(ge=0, description="Expected baseline earnings P_i in paise")
     projected_pay_paise: int = Field(ge=0, description="Projected earnings A_i in paise")
     owed_pay_paise: int = Field(ge=0, description="Verified owed pay in paise (H23/H34)")
+
+    @model_validator(mode="after")
+    def enforce_owed_pay(self) -> "WageProjection":
+        """H23: projected earnings in paise cannot undercut verified owed pay."""
+        if self.projected_pay_paise < self.owed_pay_paise:
+            raise ValueError("H23: projected pay must be at least owed pay")
+        return self
 
     @computed_field
     @property

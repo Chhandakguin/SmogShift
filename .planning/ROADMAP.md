@@ -8,10 +8,10 @@
 **Status:** Complete (`B01.1–B01.8` verified)
 **Goal:** Establish governance (`AGENTS.md`), extract 13 focused engineering specifications, create initial Git baseline commit (`3f3d16a`), configure private GitHub remote, initialize GSD, and establish technical foundation + Compose runtime.
 
-> **BLOCKING CHECKPOINT (Pre-B02):** Discuss and create the user's reserved special file before starting Phase 2 (`B02`).
+> **BLOCKING CHECKPOINT (Pre-B02):** Approved and closed (teammate briefing PDF accepted).
 
 ### Phase 2: B02 — Backend Core & Database Foundation
-**Status:** Pending
+**Status:** Complete (Accepted with carried-forward gates)
 **Depends on:** Phase 1 (`B01`), Pre-B02 special-file checkpoint
 **Goal:** Implement core FastAPI structure and Round 1 SQLite persistence schema (`docs/DATABASE.md`).
 

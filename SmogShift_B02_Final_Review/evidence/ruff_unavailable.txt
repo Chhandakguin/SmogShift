@@ -1,0 +1,3 @@
+Observed command: backend/.venv/Scripts/python.exe -m ruff --version
+Exit 1: No module named ruff
+No installation attempted.

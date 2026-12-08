@@ -1,0 +1,2071 @@
+--- a/backend/src/smogshift/core/contracts.py
++++ b/backend/src/smogshift/core/contracts.py
+@@ -2,7 +2,7 @@
+ 
+ from enum import StrEnum
+ 
+-from pydantic import BaseModel, Field, computed_field
++from pydantic import BaseModel, Field, computed_field, model_validator
+ 
+ 
+ class ActivityState(StrEnum):
+@@ -41,6 +41,13 @@
+     projected_pay_paise: int = Field(ge=0, description="Projected earnings A_i in paise")
+     owed_pay_paise: int = Field(ge=0, description="Verified owed pay in paise (H23/H34)")
+ 
++    @model_validator(mode="after")
++    def enforce_owed_pay(self) -> "WageProjection":
++        """H23: projected earnings in paise cannot undercut verified owed pay."""
++        if self.projected_pay_paise < self.owed_pay_paise:
++            raise ValueError("H23: projected pay must be at least owed pay")
++        return self
++
+     @computed_field
+     @property
+     def capped_baseline_preserved_paise(self) -> int:
+--- a/backend/src/smogshift/database/models.py
++++ b/backend/src/smogshift/database/models.py
+@@ -7,6 +7,8 @@
+     DateTime,
+     Float,
+     ForeignKey,
++    ForeignKeyConstraint,
++    CheckConstraint,
+     Integer,
+     String,
+     Text,
+@@ -52,6 +54,9 @@
+ 
+ class Worksite(Base):
+     __tablename__ = "worksites"
++    __table_args__ = (
++        UniqueConstraint("site_id", "organization_id", name="uq_worksites_org"),
++    )
+ 
+     site_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+@@ -66,6 +71,11 @@
+ 
+ class WorkZone(Base):
+     __tablename__ = "work_zones"
++    __table_args__ = (
++        UniqueConstraint("zone_id", "organization_id", name="uq_work_zones_org"),
++        ForeignKeyConstraint(["site_id", "organization_id"], ["worksites.site_id", "worksites.organization_id"], name="fk_work_zones_site_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     zone_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     site_id: Mapped[str] = mapped_column(ForeignKey("worksites.site_id", ondelete="CASCADE"), index=True)
+@@ -83,6 +93,10 @@
+ 
+ class Worker(Base):
+     __tablename__ = "workers"
++    __table_args__ = (
++        UniqueConstraint("worker_id", "organization_id", name="uq_workers_org"),
++        ForeignKeyConstraint(["home_site_id", "organization_id"], ["worksites.site_id", "worksites.organization_id"], name="fk_workers_home_site_id_org"),
++    )
+ 
+     worker_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+@@ -97,6 +111,11 @@
+ 
+ class WorkerSkill(Base):
+     __tablename__ = "worker_skills"
++    __table_args__ = (
++        UniqueConstraint("skill_id", "organization_id", name="uq_worker_skills_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_skills_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     skill_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -107,6 +126,11 @@
+ 
+ class WorkerAvailability(Base):
+     __tablename__ = "worker_availability"
++    __table_args__ = (
++        UniqueConstraint("availability_id", "organization_id", name="uq_worker_availability_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_availability_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     availability_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -118,6 +142,11 @@
+ 
+ class WorkerDutyRestriction(Base):
+     __tablename__ = "worker_duty_restrictions"
++    __table_args__ = (
++        UniqueConstraint("restriction_id", "organization_id", name="uq_worker_duty_restrictions_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_duty_restrictions_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     restriction_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -131,6 +160,11 @@
+ 
+ class WorkerExposureHistory(Base):
+     __tablename__ = "worker_exposure_history"
++    __table_args__ = (
++        UniqueConstraint("history_id", "organization_id", name="uq_worker_exposure_history_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_exposure_history_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     history_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -146,6 +180,12 @@
+ 
+ class Task(Base):
+     __tablename__ = "tasks"
++    __table_args__ = (
++        UniqueConstraint("task_id", "organization_id", name="uq_tasks_org"),
++        ForeignKeyConstraint(["site_id", "organization_id"], ["worksites.site_id", "worksites.organization_id"], name="fk_tasks_site_id_org"),
++        ForeignKeyConstraint(["zone_id", "organization_id"], ["work_zones.zone_id", "work_zones.organization_id"], name="fk_tasks_zone_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     task_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     site_id: Mapped[str] = mapped_column(ForeignKey("worksites.site_id", ondelete="CASCADE"), index=True)
+@@ -166,6 +206,11 @@
+ 
+ class TaskSkillRequirement(Base):
+     __tablename__ = "task_skill_requirements"
++    __table_args__ = (
++        UniqueConstraint("req_id", "organization_id", name="uq_task_skill_requirements_org"),
++        ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_task_skill_requirements_task_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     req_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.task_id", ondelete="CASCADE"), index=True)
+@@ -176,6 +221,12 @@
+ 
+ class TaskDependency(Base):
+     __tablename__ = "task_dependencies"
++    __table_args__ = (
++        UniqueConstraint("dep_id", "organization_id", name="uq_task_dependencies_org"),
++        ForeignKeyConstraint(["predecessor_task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_task_dependencies_predecessor_task_id_org"),
++        ForeignKeyConstraint(["successor_task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_task_dependencies_successor_task_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     dep_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     predecessor_task_id: Mapped[str] = mapped_column(ForeignKey("tasks.task_id", ondelete="CASCADE"), index=True)
+@@ -186,6 +237,12 @@
+ 
+ class BaselineAssignment(Base):
+     __tablename__ = "baseline_assignments"
++    __table_args__ = (
++        UniqueConstraint("assignment_ref", "organization_id", name="uq_baseline_assignments_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_baseline_assignments_worker_id_org"),
++        ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_baseline_assignments_task_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     assignment_ref: Mapped[str] = mapped_column(String(64), primary_key=True)
+     baseline_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+@@ -220,6 +277,12 @@
+ 
+ class EnvironmentReading(Base):
+     __tablename__ = "environment_readings"
++    __table_args__ = (
++        UniqueConstraint("reading_id", "organization_id", name="uq_environment_readings_org"),
++        ForeignKeyConstraint(["site_id", "organization_id"], ["worksites.site_id", "worksites.organization_id"], name="fk_environment_readings_site_id_org"),
++        ForeignKeyConstraint(["zone_id", "organization_id"], ["work_zones.zone_id", "work_zones.organization_id"], name="fk_environment_readings_zone_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     reading_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     forecast_id: Mapped[str | None] = mapped_column(ForeignKey("forecast_snapshots.forecast_id"), nullable=True)
+@@ -261,6 +324,11 @@
+ 
+ class ScenarioConcentration(Base):
+     __tablename__ = "scenario_concentrations"
++    __table_args__ = (
++        UniqueConstraint("conc_id", "organization_id", name="uq_scenario_concentrations_org"),
++        ForeignKeyConstraint(["zone_id", "organization_id"], ["work_zones.zone_id", "work_zones.organization_id"], name="fk_scenario_concentrations_zone_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     conc_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     scenario_id: Mapped[str] = mapped_column(ForeignKey("pollution_scenarios.scenario_id", ondelete="CASCADE"), index=True)
+@@ -325,6 +393,11 @@
+ 
+ class TaskEligibilityDecision(Base):
+     __tablename__ = "task_eligibility_decisions"
++    __table_args__ = (
++        UniqueConstraint("decision_id", "organization_id", name="uq_task_eligibility_decisions_org"),
++        ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_task_eligibility_decisions_task_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     decision_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.task_id", ondelete="CASCADE"), index=True)
+@@ -340,6 +413,11 @@
+ 
+ class WorkerPayTerm(Base):
+     __tablename__ = "worker_pay_terms"
++    __table_args__ = (
++        UniqueConstraint("pay_terms_id", "organization_id", name="uq_worker_pay_terms_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_pay_terms_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     pay_terms_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -356,6 +434,12 @@
+ 
+ class WageProjectionRecord(Base):
+     __tablename__ = "wage_projections"
++    __table_args__ = (
++        UniqueConstraint("wage_proj_id", "organization_id", name="uq_wage_projections_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_wage_projections_plan_id_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_wage_projections_worker_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     wage_proj_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+@@ -370,6 +454,12 @@
+ 
+ class DisruptionLedger(Base):
+     __tablename__ = "disruption_ledger"
++    __table_args__ = (
++        UniqueConstraint("event_id", "organization_id", name="uq_disruption_ledger_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_disruption_ledger_worker_id_org"),
++        ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_disruption_ledger_task_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     event_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+@@ -390,6 +480,9 @@
+ 
+ class OptimizationRun(Base):
+     __tablename__ = "optimization_runs"
++    __table_args__ = (
++        UniqueConstraint("run_id", "organization_id", name="uq_optimization_runs_org"),
++    )
+ 
+     run_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+@@ -412,11 +505,19 @@
+ 
+ class CandidatePlan(Base):
+     __tablename__ = "candidate_plans"
++    __table_args__ = (
++        UniqueConstraint("plan_id", "organization_id", name="uq_candidate_plans_org"),
++        ForeignKeyConstraint(["run_id", "organization_id"], ["optimization_runs.run_id", "optimization_runs.organization_id"], name="fk_candidate_plans_run_id_org"),
++        CheckConstraint("target_b_paise >= 0 AND target_u_slots >= 0 AND target_t_score >= 0", name="ck_candidate_targets"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     plan_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     run_id: Mapped[str] = mapped_column(ForeignKey("optimization_runs.run_id", ondelete="CASCADE"), index=True)
+-    wage_target_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+-    task_coverage_target: Mapped[int] = mapped_column(Integer, nullable=False)
++    # D106: capped preserved paise, legitimate 30-minute work slots, priority score.
++    target_b_paise: Mapped[int] = mapped_column(Integer, nullable=False)
++    target_u_slots: Mapped[int] = mapped_column(Integer, nullable=False)
++    target_t_score: Mapped[int] = mapped_column(Integer, nullable=False)
+     total_exposure_base: Mapped[int] = mapped_column(Integer, nullable=False)
+     total_exposure_worst: Mapped[int] = mapped_column(Integer, nullable=False)
+     maximum_worker_exposure: Mapped[int] = mapped_column(Integer, nullable=False)
+@@ -432,6 +533,14 @@
+ 
+ class PlanAssignment(Base):
+     __tablename__ = "plan_assignments"
++    __table_args__ = (
++        UniqueConstraint("assignment_id", "organization_id", name="uq_plan_assignments_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_plan_assignments_plan_id_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_plan_assignments_worker_id_org"),
++        ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_plan_assignments_task_id_org"),
++        ForeignKeyConstraint(["zone_id", "organization_id"], ["work_zones.zone_id", "work_zones.organization_id"], name="fk_plan_assignments_zone_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     assignment_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+@@ -446,6 +555,11 @@
+ 
+ class PlanScenarioMetric(Base):
+     __tablename__ = "plan_scenario_metrics"
++    __table_args__ = (
++        UniqueConstraint("metric_id", "organization_id", name="uq_plan_scenario_metrics_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_plan_scenario_metrics_plan_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     metric_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+@@ -457,6 +571,11 @@
+ 
+ class PlanApproval(Base):
+     __tablename__ = "plan_approvals"
++    __table_args__ = (
++        UniqueConstraint("approval_id", "organization_id", name="uq_plan_approvals_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_plan_approvals_plan_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     approval_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+@@ -472,9 +591,14 @@
+ 
+ class Snapshot(Base):
+     __tablename__ = "snapshots"
++    __table_args__ = (
++        UniqueConstraint("snapshot_id", "organization_id", name="uq_snapshots_org"),
++        CheckConstraint("validation_status = 'draft'", name="ck_snapshot_draft_only"),
++    )
+ 
+     snapshot_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
++    validation_status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+     schema_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v5.0")
+     content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+     canonical_payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+@@ -483,7 +607,14 @@
+ 
+ class WorkerSlotState(Base):
+     __tablename__ = "worker_slot_states"
+-    __table_args__ = (UniqueConstraint("plan_id", "worker_id", "slot_index", name="uq_plan_worker_slot"),)
++    __table_args__ = (
++        UniqueConstraint("plan_id", "worker_id", "slot_index", name="uq_plan_worker_slot"),
++        UniqueConstraint("slot_state_id", "organization_id", name="uq_worker_slot_states_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_worker_slot_states_plan_id_org"),
++        ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_slot_states_worker_id_org"),
++        ForeignKeyConstraint(["location_zone_id", "organization_id"], ["work_zones.zone_id", "work_zones.organization_id"], name="fk_worker_slot_states_location_zone_id_org"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     slot_state_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+@@ -495,12 +626,20 @@
+ 
+ class SolverStageResult(Base):
+     __tablename__ = "solver_stage_results"
+-    __table_args__ = (UniqueConstraint("plan_id", "stage_index", name="uq_plan_stage"),)
++    __table_args__ = (
++        UniqueConstraint("plan_id", "stage_index", name="uq_plan_stage"),
++        UniqueConstraint("stage_result_id", "organization_id", name="uq_solver_stage_results_org"),
++        ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_solver_stage_results_plan_id_org"),
++        CheckConstraint("stage_index >= 0 AND elapsed_ms >= 0", name="ck_stage_nonnegative"),
++        CheckConstraint("solver_status IN ('OPTIMAL','FEASIBLE','INFEASIBLE','UNKNOWN','MODEL_INVALID')", name="ck_stage_status"),
++    )
++    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
+ 
+     stage_result_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     plan_id: Mapped[str] = mapped_column(ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), index=True)
+     stage_index: Mapped[int] = mapped_column(Integer, nullable=False)
+     solver_status: Mapped[str] = mapped_column(String(32), nullable=False)
++    objective_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
+     proven_bound: Mapped[int | None] = mapped_column(Integer, nullable=True)
+     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+ 
+--- a/backend/src/smogshift/fixtures/synthetic.py
++++ b/backend/src/smogshift/fixtures/synthetic.py
+@@ -3,26 +3,22 @@
+ import random
+ from typing import Any
+ 
+-APPROVED_INDUSTRIES: tuple[str, ...] = (
+-    "Construction",
+-    "Delivery/Logistics",
+-    "Sanitation/Waste",
+-    "Event/Outdoor Services",
+-    "Agriculture/Horticulture",
+-    "Utilities/Infrastructure Maintenance",
+-)
+-
+-SECTOR_PROFILES: dict[str, dict[str, Any]] = {
++BENCHMARK_SIZES = {
++    "Construction": (20, 15), "Agriculture": (12, 10), "Delivery": (10, 12),
++    "Municipal services": (15, 12), "Security": (8, 8), "Industrial operations": (15, 15),
++}
++APPROVED_INDUSTRIES = tuple(BENCHMARK_SIZES)
++SECTOR_PROFILES = {
+     "Construction": {"skills": ["masonry", "scaffolding"], "zone": "outdoor"},
+-    "Delivery/Logistics": {"skills": ["two_wheeler", "loading"], "zone": "mobile"},
+-    "Sanitation/Waste": {"skills": ["collection", "sorting"], "zone": "outdoor"},
+-    "Event/Outdoor Services": {"skills": ["rigging", "crowd_ops"], "zone": "sheltered"},
+-    "Agriculture/Horticulture": {"skills": ["irrigation", "harvesting"], "zone": "outdoor"},
+-    "Utilities/Infrastructure Maintenance": {"skills": ["electrical", "line_repair"], "zone": "outdoor"},
++    "Agriculture": {"skills": ["irrigation", "harvesting"], "zone": "outdoor"},
++    "Delivery": {"skills": ["two_wheeler", "loading"], "zone": "mobile"},
++    "Municipal services": {"skills": ["collection", "sorting"], "zone": "outdoor"},
++    "Security": {"skills": ["patrol", "access_control"], "zone": "outdoor"},
++    "Industrial operations": {"skills": ["machine_operation", "maintenance"], "zone": "indoor"},
+ }
+ 
+ 
+-def generate_industry_fixture(industry: str, seed: int = 42) -> dict[str, Any]:
++def generate_industry_fixture(industry: str, seed: int = 42, *, small: bool = False) -> dict[str, Any]:
+     """Generate deterministic sector-specific scheduling inputs for an approved industry."""
+     if industry not in APPROVED_INDUSTRIES:
+         raise ValueError(f"Unsupported industry: {industry}")
+@@ -31,17 +27,19 @@
+     slug = industry.lower().replace("/", "_").replace(" ", "_")
+     profile = SECTOR_PROFILES[industry]
+ 
++    worker_count, task_count = (4, 3) if small else BENCHMARK_SIZES[industry]
++    slots = 8 if small else 18
+     workers = [
+         {
+             "worker_id": f"{slug}_W{i:02d}",
+             "display_name": f"{industry} Worker {i}",
+             "skills": [profile["skills"][i % len(profile["skills"])]],
+-            "available_from": "06:00",
+-            "available_until": "18:00",
++            "available_from": "08:00",
++            "available_until": "12:00" if small else "17:00",
+             "hourly_rate_paise": rng.choice([15000, 18000, 22000]),
+             "baseline_pay_paise": rng.choice([120000, 144000, 176000]),
+         }
+-        for i in range(1, 5)
++        for i in range(1, worker_count + 1)
+     ]
+ 
+     tasks = [
+@@ -54,7 +52,7 @@
+             "required_workers": rng.choice([1, 2]),
+             "priority": j,
+         }
+-        for j in range(1, 4)
++        for j in range(1, task_count + 1)
+     ]
+ 
+     dependencies = [{"predecessor_task_id": f"{slug}_T01", "successor_task_id": f"{slug}_T02"}]
+@@ -62,6 +60,10 @@
+ 
+     return {
+         "industry": industry,
++        "industry_id": f"IND{APPROVED_INDUSTRIES.index(industry) + 1:03d}",
++        "fixture_tier": "small_test" if small else "B",
++        "slot_minutes": 30,
++        "slot_count": slots,
+         "seed": seed,
+         "provenance": "synthetic_v5.0",
+         "workers": workers,
+--- a/backend/src/smogshift/services/imports.py
++++ b/backend/src/smogshift/services/imports.py
+@@ -1,6 +1,9 @@
+ """Deterministic CSV/XLSX import mapping, human confirmation, and validation (docs/FLOWS.md, docs/SECURITY.md)."""
+ 
+ from pathlib import Path
++from decimal import Decimal, InvalidOperation
++import hashlib
++import json
+ 
+ import pandas as pd
+ 
+@@ -33,18 +36,42 @@
+     return {col: COLUMN_ALIASES.get(col.strip().lower(), col.strip()) for col in columns}
+ 
+ 
+-def _require_int(value: object, field_name: str) -> int:
+-    if isinstance(value, bool) or isinstance(value, float) and not value.is_integer():
+-        raise ValueError(f"Fractional or invalid integer for {field_name}: {value}")
+-    return int(value)  # type: ignore[arg-type]
++def mapping_review_token(columns: list[str], mapping: dict[str, str]) -> str:
++    """Bind human review to the exact ordered source columns and selected mapping."""
++    if len(columns) != len(set(columns)) or set(mapping) != set(columns):
++        raise ValueError("Ambiguous or incomplete source mapping")
++    if len(set(mapping.values())) != len(mapping) or any(not v for v in mapping.values()):
++        raise ValueError("Ambiguous target mapping")
++    return hashlib.sha256(json.dumps([columns, mapping], sort_keys=True).encode()).hexdigest()
+ 
+ 
+-def validate_worker_import(df: pd.DataFrame, *, confirmed: bool = True) -> list[dict[str, object]]:
++def _reviewed_frame(
++    df: pd.DataFrame, confirmed: bool, mapping: dict[str, str] | None, review_token: str | None,
++) -> pd.DataFrame:
++    if confirmed is not True:
++        raise ValueError("Human confirmation of column mapping is required before import.")
++    if mapping is None or review_token is None:
++        raise ValueError("Reviewed mapping and review token are required")
++    if mapping_review_token(list(df.columns), mapping) != review_token:
++        raise ValueError("Reviewed mapping has changed")
++    return df.rename(columns=mapping)
++
++
++def _require_int(value: object, field_name: str) -> int:
++    try:
++        number = Decimal(str(value))
++        if isinstance(value, bool) or not number.is_finite() or number != number.to_integral_value():
++            raise ValueError()
++        if not -(2**63) <= number < 2**63:
++            raise ValueError()
++        return int(number)
++    except (InvalidOperation, TypeError, ValueError, OverflowError):
++        raise ValueError(f"Fractional or invalid integer for {field_name}: {value}") from None
++
++
++def validate_worker_import(df: pd.DataFrame, *, confirmed: bool = False, mapping: dict[str, str] | None = None, review_token: str | None = None) -> list[dict[str, object]]:
+     """Validate and normalize worker rows to integer paise after human confirmation."""
+-    if not confirmed:
+-        raise ValueError("Human confirmation of column mapping is required before import.")
+-
+-    mapped_df = df.rename(columns=propose_column_mapping(list(df.columns)))
++    mapped_df = _reviewed_frame(df, confirmed, mapping, review_token)
+     missing = REQUIRED_WORKER_COLUMNS - set(mapped_df.columns)
+     if missing:
+         raise ValueError(f"Missing required worker columns: {sorted(missing)}")
+@@ -75,12 +102,9 @@
+     return records
+ 
+ 
+-def validate_task_import(df: pd.DataFrame, *, confirmed: bool = True) -> list[dict[str, object]]:
++def validate_task_import(df: pd.DataFrame, *, confirmed: bool = False, mapping: dict[str, str] | None = None, review_token: str | None = None) -> list[dict[str, object]]:
+     """Validate and normalize task rows after human confirmation."""
+-    if not confirmed:
+-        raise ValueError("Human confirmation of column mapping is required before import.")
+-
+-    mapped_df = df.rename(columns=propose_column_mapping(list(df.columns)))
++    mapped_df = _reviewed_frame(df, confirmed, mapping, review_token)
+     missing = REQUIRED_TASK_COLUMNS - set(mapped_df.columns)
+     if missing:
+         raise ValueError(f"Missing required task columns: {sorted(missing)}")
+--- a/backend/src/smogshift/services/snapshots.py
++++ b/backend/src/smogshift/services/snapshots.py
+@@ -23,13 +23,18 @@
+     payload: dict[str, Any],
+     schema_version: str = "v5.0",
+ ) -> Snapshot:
+-    """Persist an immutable, SHA-256 content-hashed snapshot."""
++    """Persist an immutable draft, never an optimization-ready input.
++
++    B02 has no complete domain-input validator. Readiness is deliberately fail-closed;
++    hashing partial import data does not certify constraints or source completeness.
++    """
+     canonical = canonical_json(payload)
+     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+     snap = Snapshot(
+         snapshot_id=snapshot_id,
+         organization_id=organization_id,
+         schema_version=schema_version,
++        validation_status="draft",
+         content_sha256=digest,
+         canonical_payload_json=canonical,
+     )
+@@ -37,3 +42,8 @@
+     session.commit()
+     session.refresh(snap)
+     return snap
++
++
++def require_optimization_ready(snapshot: Snapshot) -> None:
++    """Reject B02 drafts at the consumption boundary until domain validation exists."""
++    raise ValueError("Snapshot is a draft; complete optimization-input validation is required")
+--- /dev/null
++++ b/backend/tests/test_b02_final_corrections.py
+@@ -0,0 +1,201 @@
++"""B02 final correction regressions: database writes, review binding and draft gates."""
++from datetime import datetime, timezone
++
++import pandas as pd
++import pytest
++from sqlalchemy import insert, update, select, Integer, Float, Boolean, DateTime
++from sqlalchemy.exc import IntegrityError
++
++from smogshift.database.models import Base, CandidatePlan, SolverStageResult, Snapshot
++from smogshift.database.session import create_sqlite_engine
++from smogshift.services.imports import (
++    validate_worker_import, validate_task_import, propose_column_mapping, mapping_review_token,
++)
++from smogshift.services.snapshots import require_optimization_ready
++from test_b02_integration import _upgrade_fresh_db
++
++
++@pytest.fixture(scope="module")
++def populated_db(tmp_path_factory):
++    path = tmp_path_factory.mktemp("isolation") / "isolation.db"
++    _upgrade_fresh_db(path)
++    engine = create_sqlite_engine(f"sqlite:///{path}")
++    rows = {}
++    # Populate both organizations with otherwise valid records. Core writes bypass ORM hooks.
++    with engine.begin() as connection:
++        for table in Base.metadata.sorted_tables:
++            for org in ("A", "B"):
++                row = {}
++                for col in table.columns:
++                    if col.foreign_keys:
++                        fk = next(iter(col.foreign_keys))
++                        row[col.name] = rows[(fk.column.table.name, org)][fk.column.name]
++                    elif col.name == "organization_id":
++                        row[col.name] = f"organizations_{org}"
++                    elif col.primary_key:
++                        row[col.name] = f"{table.name}_{org}"
++                    elif col.name == "validation_status":
++                        row[col.name] = "draft"
++                    elif col.name == "solver_status":
++                        row[col.name] = "FEASIBLE"
++                    elif isinstance(col.type, Boolean):
++                        row[col.name] = True
++                    elif isinstance(col.type, Integer):
++                        row[col.name] = 1
++                    elif isinstance(col.type, Float):
++                        row[col.name] = 1.0
++                    elif isinstance(col.type, DateTime):
++                        row[col.name] = datetime.now(timezone.utc)
++                    else:
++                        row[col.name] = f"test_{org}"
++                connection.execute(insert(table).values(**row))
++                rows[(table.name, org)] = row
++    yield engine, rows
++    engine.dispose()
++
++
++# Fixed acceptance matrix: removing a constraint must not silently remove its test.
++ORG_REFERENCES = [
++    ("candidate_plans", "run_id", "optimization_runs", "run_id"),
++    ("work_zones", "site_id", "worksites", "site_id"),
++    ("workers", "home_site_id", "worksites", "site_id"),
++    ("environment_readings", "site_id", "worksites", "site_id"),
++    ("environment_readings", "zone_id", "work_zones", "zone_id"),
++    ("plan_approvals", "plan_id", "candidate_plans", "plan_id"),
++    ("plan_scenario_metrics", "plan_id", "candidate_plans", "plan_id"),
++    ("scenario_concentrations", "zone_id", "work_zones", "zone_id"),
++    ("solver_stage_results", "plan_id", "candidate_plans", "plan_id"),
++    ("tasks", "site_id", "worksites", "site_id"),
++    ("tasks", "zone_id", "work_zones", "zone_id"),
++    ("wage_projections", "plan_id", "candidate_plans", "plan_id"),
++    ("wage_projections", "worker_id", "workers", "worker_id"),
++    ("worker_availability", "worker_id", "workers", "worker_id"),
++    ("worker_duty_restrictions", "worker_id", "workers", "worker_id"),
++    ("worker_exposure_history", "worker_id", "workers", "worker_id"),
++    ("worker_pay_terms", "worker_id", "workers", "worker_id"),
++    ("worker_skills", "worker_id", "workers", "worker_id"),
++    ("worker_slot_states", "location_zone_id", "work_zones", "zone_id"),
++    ("worker_slot_states", "plan_id", "candidate_plans", "plan_id"),
++    ("worker_slot_states", "worker_id", "workers", "worker_id"),
++    ("baseline_assignments", "task_id", "tasks", "task_id"),
++    ("baseline_assignments", "worker_id", "workers", "worker_id"),
++    ("disruption_ledger", "task_id", "tasks", "task_id"),
++    ("disruption_ledger", "worker_id", "workers", "worker_id"),
++    ("plan_assignments", "plan_id", "candidate_plans", "plan_id"),
++    ("plan_assignments", "task_id", "tasks", "task_id"),
++    ("plan_assignments", "worker_id", "workers", "worker_id"),
++    ("plan_assignments", "zone_id", "work_zones", "zone_id"),
++    ("task_dependencies", "predecessor_task_id", "tasks", "task_id"),
++    ("task_dependencies", "successor_task_id", "tasks", "task_id"),
++    ("task_eligibility_decisions", "task_id", "tasks", "task_id"),
++    ("task_skill_requirements", "task_id", "tasks", "task_id"),
++]
++
++
++@pytest.mark.parametrize("table_name,column,parent,key", ORG_REFERENCES)
++@pytest.mark.parametrize("operation", ["insert", "update"])
++def test_database_rejects_cross_organization_reference(populated_db, table_name, column, parent, key, operation):
++    engine, rows = populated_db
++    table = Base.metadata.tables[table_name]
++    pk = list(table.primary_key)[0].name
++    row = dict(rows[(table_name, "A")])
++    row[column] = rows[(parent, "B")][key]
++    with engine.connect() as connection:
++        with pytest.raises(IntegrityError, match="FOREIGN KEY"):
++            if operation == "insert":
++                row[pk] = "cross_org_attempt"
++                if "stage_index" in row:
++                    row["stage_index"] = 99
++                if "slot_index" in row:
++                    row["slot_index"] = 99
++                connection.execute(insert(table).values(**row))
++            else:
++                changes = {column: row[column]}
++                # Avoid an unrelated unique-stage failure masking tenant FK enforcement.
++                if "stage_index" in row:
++                    changes["stage_index"] = 99
++                connection.execute(update(table).where(table.c[pk] == rows[(table_name, "A")][pk]).values(changes))
++        connection.rollback()
++
++
++def test_target_and_stage_round_trip(populated_db):
++    engine, rows = populated_db
++    with engine.begin() as connection:
++        connection.execute(update(CandidatePlan).where(CandidatePlan.plan_id == "candidate_plans_A").values(
++            target_b_paise=60000, target_u_slots=18, target_t_score=25))
++        connection.execute(update(SolverStageResult).where(SolverStageResult.stage_result_id == "solver_stage_results_A").values(
++            stage_index=2, solver_status="FEASIBLE", objective_value=120, proven_bound=100, elapsed_ms=37))
++        plan = connection.execute(select(CandidatePlan.__table__).where(CandidatePlan.plan_id == "candidate_plans_A")).mappings().one()
++        assert (plan["target_b_paise"], plan["target_u_slots"], plan["target_t_score"]) == (60000, 18, 25)
++        stage = connection.execute(select(SolverStageResult.__table__).where(SolverStageResult.stage_result_id == "solver_stage_results_A")).mappings().one()
++        assert tuple(stage[k] for k in ("stage_index", "solver_status", "objective_value", "proven_bound", "elapsed_ms")) == (2, "FEASIBLE", 120, 100, 37)
++
++
++@pytest.mark.parametrize("field,value", [("target_b_paise", -1), ("target_u_slots", -1), ("target_t_score", -1)])
++def test_reject_invalid_candidate_target(populated_db, field, value):
++    engine, _ = populated_db
++    with engine.begin() as connection:
++        with pytest.raises(IntegrityError):
++            connection.execute(update(CandidatePlan).values({field: value}))
++
++
++@pytest.mark.parametrize("field,value", [("solver_status", "SUCCESS"), ("stage_index", -1), ("elapsed_ms", -1)])
++def test_reject_invalid_stage(populated_db, field, value):
++    engine, _ = populated_db
++    with engine.begin() as connection:
++        with pytest.raises(IntegrityError):
++            connection.execute(update(SolverStageResult).values({field: value}))
++
++
++def worker_frame(value=100):
++    return pd.DataFrame([dict(worker_id="W", display_name="Worker", hourly_rate_paise=value, baseline_pay_paise=100)])
++
++
++@pytest.mark.parametrize("validator,df", [
++    (validate_worker_import, worker_frame()),
++    (validate_task_import, pd.DataFrame([dict(task_id="T", task_name="Task", duration_minutes=30, required_workers=1)])),
++])
++def test_import_confirmation_bound_to_review(validator, df):
++    mapping = propose_column_mapping(list(df.columns))
++    token = mapping_review_token(list(df.columns), mapping)
++    with pytest.raises(ValueError, match="Human confirmation"):
++        validator(df)
++    with pytest.raises(ValueError, match="Reviewed mapping"):
++        validator(df, confirmed=True)
++    assert validator(df, confirmed=True, mapping=mapping, review_token=token)
++    altered = dict(mapping)
++    altered[next(iter(altered))] = "different_field"
++    with pytest.raises(ValueError, match="changed"):
++        validator(df, confirmed=True, mapping=altered, review_token=token)
++    with pytest.raises(ValueError, match="changed"):
++        validator(df[df.columns[::-1]], confirmed=True, mapping=mapping, review_token=token)
++
++
++@pytest.mark.parametrize("columns", [["id", "worker_id"], ["worker_id", "worker_id"], ["name", "display_name"]])
++def test_ambiguous_mapping_rejected(columns):
++    with pytest.raises(ValueError, match="Ambiguous"):
++        mapping_review_token(columns, propose_column_mapping(columns))
++
++
++@pytest.mark.parametrize("value", [True, 1.5, float("nan"), float("inf"), float("-inf"), None, "garbage", "1.2", 2**63])
++@pytest.mark.parametrize("kind", ["worker", "task"])
++def test_invalid_numeric_imports(value, kind):
++    if kind == "worker":
++        df, validator = worker_frame(value), validate_worker_import
++    else:
++        df = pd.DataFrame([dict(task_id="T", task_name="Task", duration_minutes=value, required_workers=1)])
++        validator = validate_task_import
++    mapping = propose_column_mapping(list(df.columns))
++    with pytest.raises(ValueError, match="invalid integer"):
++        validator(df, confirmed=True, mapping=mapping, review_token=mapping_review_token(list(df.columns), mapping))
++
++
++def test_draft_cannot_claim_optimization_readiness(populated_db):
++    engine, rows = populated_db
++    snapshot = Snapshot(**rows[("snapshots", "A")])
++    with pytest.raises(ValueError, match="draft"):
++        require_optimization_ready(snapshot)
++    forged = dict(rows[("snapshots", "A")], snapshot_id="forged", validation_status="validated")
++    with engine.begin() as connection:
++        with pytest.raises(IntegrityError, match="CHECK"):
++            connection.execute(insert(Snapshot).values(**forged))
+--- a/backend/tests/test_b02_integration.py
++++ b/backend/tests/test_b02_integration.py
+@@ -12,7 +12,7 @@
+ from smogshift.core.contracts import WageProjection
+ from smogshift.database import Snapshot, create_session_factory, create_sqlite_engine
+ from smogshift.database.models import IndustryProfile, Organization, Worker, Worksite
+-from smogshift.services.imports import load_tabular_file, validate_worker_import
++from smogshift.services.imports import mapping_review_token, propose_column_mapping, load_tabular_file, validate_worker_import
+ from smogshift.services.snapshots import create_immutable_snapshot
+ 
+ 
+@@ -30,7 +30,7 @@
+         [{"worker_id": "W01", "display_name": "Asha", "hourly_rate_paise": 15000, "baseline_pay_paise": 120000}]
+     ).to_csv(csv_path, index=False)
+ 
+-    workers = validate_worker_import(load_tabular_file(csv_path), confirmed=True)
++    workers = _review_workers(load_tabular_file(csv_path), confirmed=True)
+ 
+     db_file = tmp_path / "b02_int.db"
+     _upgrade_fresh_db(db_file)
+@@ -87,3 +87,9 @@
+     assert wp.owed_pay_paise >= 0
+     assert wp.capped_baseline_preserved_paise == 100000
+     assert wp.income_loss_paise == 20000
++
++
++def _review_workers(df, *, confirmed=True):
++    mapping = propose_column_mapping(list(df.columns))
++    return validate_worker_import(df, confirmed=confirmed, mapping=mapping,
++                                  review_token=mapping_review_token(list(df.columns), mapping))
+--- a/backend/tests/test_contracts.py
++++ b/backend/tests/test_contracts.py
+@@ -54,3 +54,10 @@
+     """Verify CandidateTarget accepts valid non-negative integer tuples."""
+     ct = CandidateTarget(target_b_paise=50000, target_u_slots=16, target_t_score=100)
+     assert ct.target_b_paise == 50000
++
++
++def test_h23_rejects_projected_below_owed():
++    import pytest
++    from pydantic import ValidationError
++    with pytest.raises(ValidationError, match="H23"):
++        WageProjection(worker_id="W", baseline_pay_paise=100, projected_pay_paise=99, owed_pay_paise=100)
+--- a/backend/tests/test_db_models.py
++++ b/backend/tests/test_db_models.py
+@@ -4,6 +4,8 @@
+ 
+ import pytest
+ from alembic import command
++from alembic.autogenerate import compare_metadata
++from alembic.migration import MigrationContext
+ from alembic.config import Config
+ from sqlalchemy import inspect, text
+ from sqlalchemy.exc import IntegrityError
+@@ -34,6 +36,9 @@
+     engine = create_sqlite_engine(f"sqlite:///{db_file}")
+     tables = set(inspect(engine).get_table_names())
+     assert set(Base.metadata.tables.keys()).issubset(tables)
++    with engine.connect() as connection:
++        assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
++        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+ 
+ 
+ def test_foreign_key_integrity_enforced(tmp_path: Path) -> None:
+--- a/backend/tests/test_imports_snapshots.py
++++ b/backend/tests/test_imports_snapshots.py
+@@ -8,7 +8,7 @@
+ 
+ from smogshift.database import Base, create_session_factory, create_sqlite_engine
+ from smogshift.database.models import IndustryProfile, Organization
+-from smogshift.services.imports import load_tabular_file, validate_task_import, validate_worker_import
++from smogshift.services.imports import mapping_review_token, propose_column_mapping, load_tabular_file, validate_task_import, validate_worker_import
+ from smogshift.services.snapshots import create_immutable_snapshot
+ 
+ 
+@@ -29,25 +29,25 @@
+     df.to_csv(csv_path, index=False)
+     df.to_excel(xlsx_path, index=False)
+ 
+-    assert validate_worker_import(load_tabular_file(csv_path))[0]["hourly_rate_paise"] == 15000
+-    assert validate_worker_import(load_tabular_file(xlsx_path))[0]["baseline_pay_paise"] == 120000
++    assert _review_workers(load_tabular_file(csv_path))[0]["hourly_rate_paise"] == 15000
++    assert _review_workers(load_tabular_file(xlsx_path))[0]["baseline_pay_paise"] == 120000
+ 
+ 
+ def test_import_rejects_negative_pay_and_missing_columns() -> None:
+     """Verify untrusted/malformed import rejection."""
+     bad_df = pd.DataFrame([{"worker_id": "W01", "display_name": "Asha", "hourly_rate_paise": -1, "baseline_pay_paise": 100}])
+     with pytest.raises(ValueError, match="Human confirmation"):
+-        validate_worker_import(bad_df, confirmed=False)
++        _review_workers(bad_df, confirmed=False)
+ 
+     with pytest.raises(ValueError, match="Negative pay term"):
+-        validate_worker_import(bad_df, confirmed=True)
++        _review_workers(bad_df, confirmed=True)
+ 
+     frac_df = pd.DataFrame([{"worker_id": "W01", "display_name": "Asha", "hourly_rate_paise": 15.5, "baseline_pay_paise": 100}])
+     with pytest.raises(ValueError, match="Fractional"):
+-        validate_worker_import(frac_df, confirmed=True)
++        _review_workers(frac_df, confirmed=True)
+ 
+     with pytest.raises(ValueError, match="Missing required task columns"):
+-        validate_task_import(pd.DataFrame([{"task_id": "T01"}]))
++        _review_tasks(pd.DataFrame([{"task_id": "T01"}]))
+ 
+ 
+ def test_immutable_snapshot_and_busy_timeout(tmp_path: Path) -> None:
+@@ -68,3 +68,15 @@
+         s2 = create_immutable_snapshot(session, "SNAP2", "ORG1", {"a": 1, "b": 2})
+         assert s1.content_sha256 == s2.content_sha256
+         assert s1.organization_id == "ORG1"
++
++
++def _review_workers(df, *, confirmed=True):
++    mapping = propose_column_mapping(list(df.columns))
++    return validate_worker_import(df, confirmed=confirmed, mapping=mapping,
++                                  review_token=mapping_review_token(list(df.columns), mapping))
++
++
++def _review_tasks(df, *, confirmed=True):
++    mapping = propose_column_mapping(list(df.columns))
++    return validate_task_import(df, confirmed=confirmed, mapping=mapping,
++                                review_token=mapping_review_token(list(df.columns), mapping))
+--- a/backend/tests/test_synthetic_fixtures.py
++++ b/backend/tests/test_synthetic_fixtures.py
+@@ -2,7 +2,7 @@
+ 
+ import pytest
+ 
+-from smogshift.fixtures.synthetic import APPROVED_INDUSTRIES, generate_industry_fixture
++from smogshift.fixtures.synthetic import APPROVED_INDUSTRIES, BENCHMARK_SIZES, generate_industry_fixture
+ 
+ 
+ def test_all_six_industries_reproducible() -> None:
+@@ -12,11 +12,20 @@
+         f1 = generate_industry_fixture(industry, seed=42)
+         f2 = generate_industry_fixture(industry, seed=42)
+         assert f1 == f2
+-        assert len(f1["workers"]) == 4
+-        assert len(f1["tasks"]) == 3
++        assert (len(f1["workers"]), len(f1["tasks"])) == BENCHMARK_SIZES[industry]
++        assert f1["slot_count"] == 18
++        small = generate_industry_fixture(industry, small=True)
++        assert (len(small["workers"]), len(small["tasks"]), small["slot_count"]) == (4, 3, 8)
+ 
+ 
+ def test_rejects_unsupported_industry() -> None:
+     """Verify unsupported industry raises ValueError."""
+     with pytest.raises(ValueError, match="Unsupported industry"):
+         generate_industry_fixture("Mining", seed=42)
++
++
++def test_exact_approved_sector_sizes():
++    assert BENCHMARK_SIZES == {
++        "Construction": (20, 15), "Agriculture": (12, 10), "Delivery": (10, 12),
++        "Municipal services": (15, 12), "Security": (8, 8), "Industrial operations": (15, 15),
++    }
+--- a/backend/migrations/versions/0001_initial_schema.py
++++ b/backend/migrations/versions/0001_initial_schema.py
+@@ -1,10 +1,7 @@
+-"""Explicit reproducible Round 1 SQLite schema covering all 30 logical entities + Phase 3-5 extensions.
++"""Frozen initial B02 schema, corrected before acceptance. Fresh databases only.
+ 
+ Revision ID: 0001
+-Revises:
+-Create Date: 2026-12-08
+ """
+-
+ import sqlalchemy as sa
+ from alembic import op
+ 
+@@ -15,424 +12,701 @@
+ 
+ 
+ def upgrade() -> None:
+-    op.create_table(
+-        "industry_profiles",
+-        sa.Column("industry_id", sa.String(64), primary_key=True),
+-        sa.Column("industry_name", sa.String(128), nullable=False, unique=True),
+-        sa.Column("task_taxonomy_json", sa.Text(), nullable=False),
+-        sa.Column("required_hazards_json", sa.Text(), nullable=False),
+-        sa.Column("policy_version", sa.String(32), nullable=False),
+-        sa.Column("enabled", sa.Boolean(), nullable=False),
+-    )
+-    op.create_table(
+-        "organizations",
+-        sa.Column("organization_id", sa.String(64), primary_key=True),
+-        sa.Column("organization_name", sa.String(255), nullable=False),
+-        sa.Column("industry_id", sa.String(64), sa.ForeignKey("industry_profiles.industry_id"), nullable=False),
+-        sa.Column("timezone", sa.String(64), nullable=False),
+-        sa.Column("currency", sa.String(8), nullable=False),
+-        sa.Column("policy_id", sa.String(64), nullable=False),
+-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+-    )
+-    op.create_table(
+-        "worksites",
+-        sa.Column("site_id", sa.String(64), primary_key=True),
+-        sa.Column("organization_id", sa.String(64), sa.ForeignKey("organizations.organization_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("site_name", sa.String(255), nullable=False),
+-        sa.Column("latitude", sa.Float(), nullable=False),
+-        sa.Column("longitude", sa.Float(), nullable=False),
+-        sa.Column("jurisdiction_id", sa.String(64), nullable=False),
+-        sa.Column("timezone", sa.String(64), nullable=False),
+-        sa.Column("operational_status", sa.String(32), nullable=False),
+-        sa.Column("regulatory_category", sa.String(64), nullable=False),
+-    )
+-    op.create_index("ix_worksites_organization_id", "worksites", ["organization_id"])
+-    op.create_table(
+-        "work_zones",
+-        sa.Column("zone_id", sa.String(64), primary_key=True),
+-        sa.Column("site_id", sa.String(64), sa.ForeignKey("worksites.site_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("zone_name", sa.String(255), nullable=False),
+-        sa.Column("environment_type", sa.String(32), nullable=False),
+-        sa.Column("capacity", sa.Integer(), nullable=False),
+-        sa.Column("local_pollution_source", sa.String(16), nullable=False),
+-        sa.Column("concentration_data_source", sa.String(64), nullable=False),
+-        sa.Column("protective_control_status", sa.String(32), nullable=False),
+-        sa.Column("operational_status", sa.String(32), nullable=False),
+-    )
+-    op.create_index("ix_work_zones_site_id", "work_zones", ["site_id"])
+-    op.create_table(
+-        "workers",
+-        sa.Column("worker_id", sa.String(64), primary_key=True),
+-        sa.Column("organization_id", sa.String(64), sa.ForeignKey("organizations.organization_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("display_name", sa.String(255), nullable=True),
+-        sa.Column("employment_type", sa.String(32), nullable=False),
+-        sa.Column("active", sa.Boolean(), nullable=False),
+-        sa.Column("maximum_work_minutes", sa.Integer(), nullable=False),
+-        sa.Column("duty_policy_id", sa.String(64), nullable=False),
+-        sa.Column("home_site_id", sa.String(64), sa.ForeignKey("worksites.site_id"), nullable=False),
+-        sa.Column("record_source", sa.String(32), nullable=False),
+-    )
+-    op.create_index("ix_workers_organization_id", "workers", ["organization_id"])
+-    op.create_table(
+-        "worker_skills",
+-        sa.Column("skill_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("skill_code", sa.String(64), nullable=False),
+-        sa.Column("verification_status", sa.String(32), nullable=False),
+-        sa.Column("verification_reference", sa.String(128), nullable=True),
+-    )
+-    op.create_table(
+-        "worker_availability",
+-        sa.Column("availability_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("available_from", sa.String(32), nullable=False),
+-        sa.Column("available_until", sa.String(32), nullable=False),
+-        sa.Column("availability_status", sa.String(32), nullable=False),
+-        sa.Column("source", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "worker_duty_restrictions",
+-        sa.Column("restriction_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("restriction_type", sa.String(64), nullable=False),
+-        sa.Column("prohibited_zone_types_json", sa.Text(), nullable=False),
+-        sa.Column("valid_from", sa.String(32), nullable=False),
+-        sa.Column("valid_until", sa.String(32), nullable=True),
+-        sa.Column("verification_status", sa.String(32), nullable=False),
+-        sa.Column("authorization_reference", sa.String(128), nullable=True),
+-    )
+-    op.create_table(
+-        "worker_exposure_history",
+-        sa.Column("history_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("exposure_date", sa.String(16), nullable=False),
+-        sa.Column("exposure_proxy", sa.Integer(), nullable=True),
+-        sa.Column("unit", sa.String(32), nullable=False),
+-        sa.Column("coverage_minutes", sa.Integer(), nullable=False),
+-        sa.Column("source_type", sa.String(32), nullable=False),
+-        sa.Column("methodology_version", sa.String(32), nullable=False),
+-        sa.Column("assignment_id", sa.String(64), nullable=True),
+-        sa.Column("completeness_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "tasks",
+-        sa.Column("task_id", sa.String(64), primary_key=True),
+-        sa.Column("site_id", sa.String(64), sa.ForeignKey("worksites.site_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("zone_id", sa.String(64), sa.ForeignKey("work_zones.zone_id"), nullable=False),
+-        sa.Column("task_name", sa.String(255), nullable=False),
+-        sa.Column("task_category", sa.String(64), nullable=False),
+-        sa.Column("duration_minutes", sa.Integer(), nullable=False),
+-        sa.Column("required_workers", sa.Integer(), nullable=False),
+-        sa.Column("priority", sa.Integer(), nullable=False),
+-        sa.Column("earliest_start", sa.Integer(), nullable=False),
+-        sa.Column("latest_finish", sa.Integer(), nullable=False),
+-        sa.Column("splittable", sa.Boolean(), nullable=False),
+-        sa.Column("min_segment_minutes", sa.Integer(), nullable=False),
+-        sa.Column("alternative_paid_work", sa.Boolean(), nullable=False),
+-        sa.Column("status", sa.String(32), nullable=False),
+-        sa.Column("hazard_tags_json", sa.Text(), nullable=False),
+-    )
+-    op.create_table(
+-        "task_skill_requirements",
+-        sa.Column("req_id", sa.String(64), primary_key=True),
+-        sa.Column("task_id", sa.String(64), sa.ForeignKey("tasks.task_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("required_skill", sa.String(64), nullable=False),
+-        sa.Column("required_count", sa.Integer(), nullable=False),
+-        sa.Column("qualification_scope", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "task_dependencies",
+-        sa.Column("dep_id", sa.String(64), primary_key=True),
+-        sa.Column("predecessor_task_id", sa.String(64), sa.ForeignKey("tasks.task_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("successor_task_id", sa.String(64), sa.ForeignKey("tasks.task_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("dependency_type", sa.String(32), nullable=False),
+-        sa.Column("minimum_lag_minutes", sa.Integer(), nullable=False),
+-    )
+-    op.create_table(
+-        "baseline_assignments",
+-        sa.Column("assignment_ref", sa.String(64), primary_key=True),
+-        sa.Column("baseline_id", sa.String(64), nullable=False),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("task_id", sa.String(64), sa.ForeignKey("tasks.task_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("start_at", sa.String(32), nullable=False),
+-        sa.Column("end_at", sa.String(32), nullable=False),
+-        sa.Column("assignment_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "forecast_snapshots",
+-        sa.Column("forecast_id", sa.String(64), primary_key=True),
+-        sa.Column("provider", sa.String(64), nullable=False),
+-        sa.Column("model_name", sa.String(64), nullable=False),
+-        sa.Column("requested_lat", sa.Float(), nullable=False),
+-        sa.Column("requested_lon", sa.Float(), nullable=False),
+-        sa.Column("returned_lat", sa.Float(), nullable=True),
+-        sa.Column("returned_lon", sa.Float(), nullable=True),
+-        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
+-        sa.Column("model_run_at", sa.String(32), nullable=False),
+-        sa.Column("native_resolution_km", sa.Float(), nullable=False),
+-        sa.Column("native_interval_minutes", sa.Integer(), nullable=False),
+-        sa.Column("response_interval_minutes", sa.Integer(), nullable=False),
+-        sa.Column("raw_payload_hash", sa.String(64), nullable=False),
+-        sa.Column("source_url", sa.String(512), nullable=False),
+-    )
+-    op.create_table(
+-        "environment_readings",
+-        sa.Column("reading_id", sa.String(64), primary_key=True),
+-        sa.Column("forecast_id", sa.String(64), sa.ForeignKey("forecast_snapshots.forecast_id"), nullable=True),
+-        sa.Column("site_id", sa.String(64), sa.ForeignKey("worksites.site_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("zone_id", sa.String(64), sa.ForeignKey("work_zones.zone_id"), nullable=True),
+-        sa.Column("valid_from", sa.String(32), nullable=False),
+-        sa.Column("valid_until", sa.String(32), nullable=False),
+-        sa.Column("pollutant", sa.String(16), nullable=False),
+-        sa.Column("concentration", sa.Float(), nullable=True),
+-        sa.Column("unit", sa.String(16), nullable=False),
+-        sa.Column("source_type", sa.String(32), nullable=False),
+-        sa.Column("quality_status", sa.String(32), nullable=False),
+-        sa.Column("coverage_scope", sa.String(32), nullable=False),
+-        sa.Column("provenance_reference", sa.String(255), nullable=False),
+-    )
+-    op.create_table(
+-        "scenario_sets",
+-        sa.Column("scenario_set_id", sa.String(64), primary_key=True),
+-        sa.Column("base_forecast_id", sa.String(64), sa.ForeignKey("forecast_snapshots.forecast_id"), nullable=False),
+-        sa.Column("generator_version", sa.String(32), nullable=False),
+-        sa.Column("generated_at", sa.DateTime(timezone=True), nullable=False),
+-        sa.Column("calibration_status", sa.String(32), nullable=False),
+-        sa.Column("scenario_parameters_json", sa.Text(), nullable=False),
+-    )
+-    op.create_table(
+-        "pollution_scenarios",
+-        sa.Column("scenario_id", sa.String(64), primary_key=True),
+-        sa.Column("scenario_set_id", sa.String(64), sa.ForeignKey("scenario_sets.scenario_set_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("scenario_name", sa.String(64), nullable=False),
+-        sa.Column("scenario_type", sa.String(64), nullable=False),
+-        sa.Column("shift_minutes", sa.Integer(), nullable=False),
+-        sa.Column("probability", sa.Float(), nullable=True),
+-        sa.Column("is_base", sa.Boolean(), nullable=False),
+-    )
+-    op.create_table(
+-        "scenario_concentrations",
+-        sa.Column("conc_id", sa.String(64), primary_key=True),
+-        sa.Column("scenario_id", sa.String(64), sa.ForeignKey("pollution_scenarios.scenario_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("zone_id", sa.String(64), sa.ForeignKey("work_zones.zone_id"), nullable=False),
+-        sa.Column("slot_index", sa.Integer(), nullable=False),
+-        sa.Column("pollutant", sa.String(16), nullable=False),
+-        sa.Column("concentration", sa.Float(), nullable=True),
+-        sa.Column("unit", sa.String(16), nullable=False),
+-        sa.Column("provenance_reference", sa.String(255), nullable=False),
+-    )
+-    op.create_table(
+-        "regulatory_documents",
+-        sa.Column("document_id", sa.String(64), primary_key=True),
+-        sa.Column("authority", sa.String(128), nullable=False),
+-        sa.Column("document_title", sa.String(255), nullable=False),
+-        sa.Column("document_number", sa.String(64), nullable=False),
+-        sa.Column("issued_at", sa.String(32), nullable=False),
+-        sa.Column("effective_from", sa.String(32), nullable=False),
+-        sa.Column("effective_until", sa.String(32), nullable=True),
+-        sa.Column("jurisdiction_id", sa.String(64), nullable=False),
+-        sa.Column("official_url", sa.String(512), nullable=False),
+-        sa.Column("document_hash", sa.String(64), nullable=False),
+-        sa.Column("retrieved_at", sa.DateTime(timezone=True), nullable=False),
+-        sa.Column("verification_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "regulatory_rules",
+-        sa.Column("rule_id", sa.String(64), primary_key=True),
+-        sa.Column("document_id", sa.String(64), sa.ForeignKey("regulatory_documents.document_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("industry_id", sa.String(64), sa.ForeignKey("industry_profiles.industry_id"), nullable=False),
+-        sa.Column("task_category", sa.String(64), nullable=False),
+-        sa.Column("effect", sa.String(32), nullable=False),
+-        sa.Column("activation_condition", sa.Text(), nullable=False),
+-        sa.Column("applicable_zone_types", sa.Text(), nullable=False),
+-        sa.Column("exception_conditions", sa.Text(), nullable=False),
+-        sa.Column("effective_from", sa.String(32), nullable=False),
+-        sa.Column("effective_until", sa.String(32), nullable=True),
+-        sa.Column("citation_location", sa.String(128), nullable=False),
+-        sa.Column("rule_version", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "regulatory_activations",
+-        sa.Column("activation_id", sa.String(64), primary_key=True),
+-        sa.Column("document_id", sa.String(64), sa.ForeignKey("regulatory_documents.document_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("jurisdiction_id", sa.String(64), nullable=False),
+-        sa.Column("rule_reference", sa.String(64), nullable=False),
+-        sa.Column("action", sa.String(32), nullable=False),
+-        sa.Column("effective_from", sa.String(32), nullable=False),
+-        sa.Column("effective_until", sa.String(32), nullable=True),
+-        sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
+-        sa.Column("status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "task_eligibility_decisions",
+-        sa.Column("decision_id", sa.String(64), primary_key=True),
+-        sa.Column("task_id", sa.String(64), sa.ForeignKey("tasks.task_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("slot_interval", sa.String(64), nullable=False),
+-        sa.Column("regulatory_snapshot_ref", sa.String(64), nullable=False),
+-        sa.Column("status", sa.String(32), nullable=False),
+-        sa.Column("reason", sa.Text(), nullable=False),
+-        sa.Column("rule_references_json", sa.Text(), nullable=False),
+-    )
+-    op.create_table(
+-        "worker_pay_terms",
+-        sa.Column("pay_terms_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("pay_type", sa.String(32), nullable=False),
+-        sa.Column("rate_paise", sa.Integer(), nullable=False),
+-        sa.Column("normal_paid_minutes", sa.Integer(), nullable=False),
+-        sa.Column("guaranteed_pay_paise", sa.Integer(), nullable=False),
+-        sa.Column("paid_break_policy", sa.String(64), nullable=False),
+-        sa.Column("partial_day_policy", sa.String(64), nullable=False),
+-        sa.Column("effective_from", sa.String(32), nullable=False),
+-        sa.Column("effective_until", sa.String(32), nullable=True),
+-        sa.Column("verification_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "optimization_runs",
+-        sa.Column("run_id", sa.String(64), primary_key=True),
+-        sa.Column("organization_id", sa.String(64), sa.ForeignKey("organizations.organization_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("planning_start", sa.String(32), nullable=False),
+-        sa.Column("planning_end", sa.String(32), nullable=False),
+-        sa.Column("slot_minutes", sa.Integer(), nullable=False),
+-        sa.Column("mode", sa.String(32), nullable=False),
+-        sa.Column("forecast_snapshot_id", sa.String(64), sa.ForeignKey("forecast_snapshots.forecast_id"), nullable=False),
+-        sa.Column("scenario_set_id", sa.String(64), sa.ForeignKey("scenario_sets.scenario_set_id"), nullable=False),
+-        sa.Column("regulatory_snapshot_id", sa.String(64), nullable=False),
+-        sa.Column("policy_version", sa.String(32), nullable=False),
+-        sa.Column("input_snapshot_hash", sa.String(64), nullable=False),
+-        sa.Column("solver_version", sa.String(32), nullable=False),
+-        sa.Column("random_seed", sa.Integer(), nullable=False),
+-        sa.Column("time_limit_seconds", sa.Integer(), nullable=False),
+-        sa.Column("run_status", sa.String(32), nullable=False),
+-        sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
+-        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+-    )
+-    op.create_table(
+-        "candidate_plans",
+-        sa.Column("plan_id", sa.String(64), primary_key=True),
+-        sa.Column("run_id", sa.String(64), sa.ForeignKey("optimization_runs.run_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("wage_target_paise", sa.Integer(), nullable=False),
+-        sa.Column("task_coverage_target", sa.Integer(), nullable=False),
+-        sa.Column("total_exposure_base", sa.Integer(), nullable=False),
+-        sa.Column("total_exposure_worst", sa.Integer(), nullable=False),
+-        sa.Column("maximum_worker_exposure", sa.Integer(), nullable=False),
+-        sa.Column("projected_retained_pay", sa.Integer(), nullable=False),
+-        sa.Column("priority_weighted_completion", sa.Integer(), nullable=False),
+-        sa.Column("schedule_change_count", sa.Integer(), nullable=False),
+-        sa.Column("solver_status", sa.String(32), nullable=False),
+-        sa.Column("objective_bound", sa.Integer(), nullable=True),
+-        sa.Column("pareto_status", sa.String(32), nullable=False),
+-        sa.Column("recommendation_status", sa.String(32), nullable=False),
+-        sa.Column("validation_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "wage_projections",
+-        sa.Column("wage_proj_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id"), nullable=False),
+-        sa.Column("expected_pay_paise", sa.Integer(), nullable=False),
+-        sa.Column("owed_pay_paise", sa.Integer(), nullable=False),
+-        sa.Column("projected_retained_pay_paise", sa.Integer(), nullable=False),
+-        sa.Column("potential_income_gap_paise", sa.Integer(), nullable=False),
+-        sa.Column("calculation_version", sa.String(32), nullable=False),
+-        sa.Column("assumptions_json", sa.Text(), nullable=False),
+-    )
+-    op.create_table(
+-        "disruption_ledger",
+-        sa.Column("event_id", sa.String(64), primary_key=True),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("task_id", sa.String(64), sa.ForeignKey("tasks.task_id"), nullable=False),
+-        sa.Column("original_assignment_id", sa.String(64), nullable=False),
+-        sa.Column("disruption_start", sa.String(32), nullable=False),
+-        sa.Column("disruption_end", sa.String(32), nullable=False),
+-        sa.Column("reason_code", sa.String(64), nullable=False),
+-        sa.Column("regulatory_reference", sa.String(128), nullable=True),
+-        sa.Column("alternative_assignment_id", sa.String(64), nullable=True),
+-        sa.Column("actual_lost_work_minutes", sa.Integer(), nullable=False),
+-        sa.Column("estimated_income_gap_paise", sa.Integer(), nullable=False),
+-        sa.Column("event_status", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "plan_assignments",
+-        sa.Column("assignment_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id"), nullable=False),
+-        sa.Column("task_id", sa.String(64), sa.ForeignKey("tasks.task_id"), nullable=True),
+-        sa.Column("zone_id", sa.String(64), sa.ForeignKey("work_zones.zone_id"), nullable=False),
+-        sa.Column("start_at", sa.String(32), nullable=False),
+-        sa.Column("end_at", sa.String(32), nullable=False),
+-        sa.Column("paid_minutes", sa.Integer(), nullable=False),
+-        sa.Column("assignment_type", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "plan_scenario_metrics",
+-        sa.Column("metric_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("scenario_id", sa.String(64), sa.ForeignKey("pollution_scenarios.scenario_id"), nullable=False),
+-        sa.Column("total_exposure", sa.Integer(), nullable=False),
+-        sa.Column("max_worker_exposure", sa.Integer(), nullable=False),
+-        sa.Column("worker_exposures_json", sa.Text(), nullable=False),
+-    )
+-    op.create_table(
+-        "plan_approvals",
+-        sa.Column("approval_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("reviewer_id", sa.String(64), nullable=False),
+-        sa.Column("approval_status", sa.String(32), nullable=False),
+-        sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=False),
+-        sa.Column("reason", sa.Text(), nullable=False),
+-        sa.Column("policy_version", sa.String(32), nullable=False),
+-    )
+-    op.create_table(
+-        "snapshots",
+-        sa.Column("snapshot_id", sa.String(64), primary_key=True),
+-        sa.Column("organization_id", sa.String(64), sa.ForeignKey("organizations.organization_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("schema_version", sa.String(32), nullable=False),
+-        sa.Column("content_sha256", sa.String(64), nullable=False),
+-        sa.Column("canonical_payload_json", sa.Text(), nullable=False),
+-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+-    )
+-    op.execute(
+-        "CREATE TRIGGER trg_snapshots_no_update BEFORE UPDATE ON snapshots "
+-        "BEGIN SELECT RAISE(ABORT, 'Snapshots are immutable'); END;"
+-    )
+-    op.execute(
+-        "CREATE TRIGGER trg_snapshots_no_delete BEFORE DELETE ON snapshots "
+-        "BEGIN SELECT RAISE(ABORT, 'Snapshots are immutable'); END;"
+-    )
+-    op.create_table(
+-        "worker_slot_states",
+-        sa.Column("slot_state_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("worker_id", sa.String(64), sa.ForeignKey("workers.worker_id"), nullable=False),
+-        sa.Column("slot_index", sa.Integer(), nullable=False),
+-        sa.Column("activity_state", sa.String(32), nullable=False),
+-        sa.Column("location_zone_id", sa.String(64), sa.ForeignKey("work_zones.zone_id"), nullable=True),
+-        sa.UniqueConstraint("plan_id", "worker_id", "slot_index", name="uq_plan_worker_slot"),
+-    )
+-    op.create_table(
+-        "solver_stage_results",
+-        sa.Column("stage_result_id", sa.String(64), primary_key=True),
+-        sa.Column("plan_id", sa.String(64), sa.ForeignKey("candidate_plans.plan_id", ondelete="CASCADE"), nullable=False),
+-        sa.Column("stage_index", sa.Integer(), nullable=False),
+-        sa.Column("solver_status", sa.String(32), nullable=False),
+-        sa.Column("proven_bound", sa.Integer(), nullable=True),
+-        sa.Column("elapsed_ms", sa.Integer(), nullable=False),
+-        sa.UniqueConstraint("plan_id", "stage_index", name="uq_plan_stage"),
+-    )
++# ### commands auto generated by Alembic - please adjust! ###
++    op.create_table('forecast_snapshots',
++    sa.Column('forecast_id', sa.String(length=64), nullable=False),
++    sa.Column('provider', sa.String(length=64), nullable=False),
++    sa.Column('model_name', sa.String(length=64), nullable=False),
++    sa.Column('requested_lat', sa.Float(), nullable=False),
++    sa.Column('requested_lon', sa.Float(), nullable=False),
++    sa.Column('returned_lat', sa.Float(), nullable=True),
++    sa.Column('returned_lon', sa.Float(), nullable=True),
++    sa.Column('fetched_at', sa.DateTime(timezone=True), nullable=False),
++    sa.Column('model_run_at', sa.String(length=32), nullable=False),
++    sa.Column('native_resolution_km', sa.Float(), nullable=False),
++    sa.Column('native_interval_minutes', sa.Integer(), nullable=False),
++    sa.Column('response_interval_minutes', sa.Integer(), nullable=False),
++    sa.Column('raw_payload_hash', sa.String(length=64), nullable=False),
++    sa.Column('source_url', sa.String(length=512), nullable=False),
++    sa.PrimaryKeyConstraint('forecast_id')
++    )
++    op.create_table('industry_profiles',
++    sa.Column('industry_id', sa.String(length=64), nullable=False),
++    sa.Column('industry_name', sa.String(length=128), nullable=False),
++    sa.Column('task_taxonomy_json', sa.Text(), nullable=False),
++    sa.Column('required_hazards_json', sa.Text(), nullable=False),
++    sa.Column('policy_version', sa.String(length=32), nullable=False),
++    sa.Column('enabled', sa.Boolean(), nullable=False),
++    sa.PrimaryKeyConstraint('industry_id'),
++    sa.UniqueConstraint('industry_name')
++    )
++    op.create_table('regulatory_documents',
++    sa.Column('document_id', sa.String(length=64), nullable=False),
++    sa.Column('authority', sa.String(length=128), nullable=False),
++    sa.Column('document_title', sa.String(length=255), nullable=False),
++    sa.Column('document_number', sa.String(length=64), nullable=False),
++    sa.Column('issued_at', sa.String(length=32), nullable=False),
++    sa.Column('effective_from', sa.String(length=32), nullable=False),
++    sa.Column('effective_until', sa.String(length=32), nullable=True),
++    sa.Column('jurisdiction_id', sa.String(length=64), nullable=False),
++    sa.Column('official_url', sa.String(length=512), nullable=False),
++    sa.Column('document_hash', sa.String(length=64), nullable=False),
++    sa.Column('retrieved_at', sa.DateTime(timezone=True), nullable=False),
++    sa.Column('verification_status', sa.String(length=32), nullable=False),
++    sa.PrimaryKeyConstraint('document_id')
++    )
++    op.create_index(op.f('ix_regulatory_documents_jurisdiction_id'), 'regulatory_documents', ['jurisdiction_id'], unique=False)
++    op.create_table('organizations',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('organization_name', sa.String(length=255), nullable=False),
++    sa.Column('industry_id', sa.String(length=64), nullable=False),
++    sa.Column('timezone', sa.String(length=64), nullable=False),
++    sa.Column('currency', sa.String(length=8), nullable=False),
++    sa.Column('policy_id', sa.String(length=64), nullable=False),
++    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
++    sa.ForeignKeyConstraint(['industry_id'], ['industry_profiles.industry_id'], ),
++    sa.PrimaryKeyConstraint('organization_id')
++    )
++    op.create_table('regulatory_activations',
++    sa.Column('activation_id', sa.String(length=64), nullable=False),
++    sa.Column('document_id', sa.String(length=64), nullable=False),
++    sa.Column('jurisdiction_id', sa.String(length=64), nullable=False),
++    sa.Column('rule_reference', sa.String(length=64), nullable=False),
++    sa.Column('action', sa.String(length=32), nullable=False),
++    sa.Column('effective_from', sa.String(length=32), nullable=False),
++    sa.Column('effective_until', sa.String(length=32), nullable=True),
++    sa.Column('verified_at', sa.DateTime(timezone=True), nullable=True),
++    sa.Column('status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['document_id'], ['regulatory_documents.document_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('activation_id')
++    )
++    op.create_index(op.f('ix_regulatory_activations_document_id'), 'regulatory_activations', ['document_id'], unique=False)
++    op.create_table('regulatory_rules',
++    sa.Column('rule_id', sa.String(length=64), nullable=False),
++    sa.Column('document_id', sa.String(length=64), nullable=False),
++    sa.Column('industry_id', sa.String(length=64), nullable=False),
++    sa.Column('task_category', sa.String(length=64), nullable=False),
++    sa.Column('effect', sa.String(length=32), nullable=False),
++    sa.Column('activation_condition', sa.Text(), nullable=False),
++    sa.Column('applicable_zone_types', sa.Text(), nullable=False),
++    sa.Column('exception_conditions', sa.Text(), nullable=False),
++    sa.Column('effective_from', sa.String(length=32), nullable=False),
++    sa.Column('effective_until', sa.String(length=32), nullable=True),
++    sa.Column('citation_location', sa.String(length=128), nullable=False),
++    sa.Column('rule_version', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['document_id'], ['regulatory_documents.document_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['industry_id'], ['industry_profiles.industry_id'], ),
++    sa.PrimaryKeyConstraint('rule_id')
++    )
++    op.create_index(op.f('ix_regulatory_rules_document_id'), 'regulatory_rules', ['document_id'], unique=False)
++    op.create_table('scenario_sets',
++    sa.Column('scenario_set_id', sa.String(length=64), nullable=False),
++    sa.Column('base_forecast_id', sa.String(length=64), nullable=False),
++    sa.Column('generator_version', sa.String(length=32), nullable=False),
++    sa.Column('generated_at', sa.DateTime(timezone=True), nullable=False),
++    sa.Column('calibration_status', sa.String(length=32), nullable=False),
++    sa.Column('scenario_parameters_json', sa.Text(), nullable=False),
++    sa.ForeignKeyConstraint(['base_forecast_id'], ['forecast_snapshots.forecast_id'], ),
++    sa.PrimaryKeyConstraint('scenario_set_id')
++    )
++    op.create_table('optimization_runs',
++    sa.Column('run_id', sa.String(length=64), nullable=False),
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('planning_start', sa.String(length=32), nullable=False),
++    sa.Column('planning_end', sa.String(length=32), nullable=False),
++    sa.Column('slot_minutes', sa.Integer(), nullable=False),
++    sa.Column('mode', sa.String(length=32), nullable=False),
++    sa.Column('forecast_snapshot_id', sa.String(length=64), nullable=False),
++    sa.Column('scenario_set_id', sa.String(length=64), nullable=False),
++    sa.Column('regulatory_snapshot_id', sa.String(length=64), nullable=False),
++    sa.Column('policy_version', sa.String(length=32), nullable=False),
++    sa.Column('input_snapshot_hash', sa.String(length=64), nullable=False),
++    sa.Column('solver_version', sa.String(length=32), nullable=False),
++    sa.Column('random_seed', sa.Integer(), nullable=False),
++    sa.Column('time_limit_seconds', sa.Integer(), nullable=False),
++    sa.Column('run_status', sa.String(length=32), nullable=False),
++    sa.Column('started_at', sa.DateTime(timezone=True), nullable=True),
++    sa.Column('finished_at', sa.DateTime(timezone=True), nullable=True),
++    sa.ForeignKeyConstraint(['forecast_snapshot_id'], ['forecast_snapshots.forecast_id'], ),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['scenario_set_id'], ['scenario_sets.scenario_set_id'], ),
++    sa.PrimaryKeyConstraint('run_id'),
++    sa.UniqueConstraint('run_id', 'organization_id', name='uq_optimization_runs_org')
++    )
++    op.create_index(op.f('ix_optimization_runs_organization_id'), 'optimization_runs', ['organization_id'], unique=False)
++    op.create_table('pollution_scenarios',
++    sa.Column('scenario_id', sa.String(length=64), nullable=False),
++    sa.Column('scenario_set_id', sa.String(length=64), nullable=False),
++    sa.Column('scenario_name', sa.String(length=64), nullable=False),
++    sa.Column('scenario_type', sa.String(length=64), nullable=False),
++    sa.Column('shift_minutes', sa.Integer(), nullable=False),
++    sa.Column('probability', sa.Float(), nullable=True),
++    sa.Column('is_base', sa.Boolean(), nullable=False),
++    sa.ForeignKeyConstraint(['scenario_set_id'], ['scenario_sets.scenario_set_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('scenario_id')
++    )
++    op.create_index(op.f('ix_pollution_scenarios_scenario_set_id'), 'pollution_scenarios', ['scenario_set_id'], unique=False)
++    op.create_table('snapshots',
++    sa.Column('snapshot_id', sa.String(length=64), nullable=False),
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('validation_status', sa.String(length=32), nullable=False),
++    sa.Column('schema_version', sa.String(length=32), nullable=False),
++    sa.Column('content_sha256', sa.String(length=64), nullable=False),
++    sa.Column('canonical_payload_json', sa.Text(), nullable=False),
++    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
++    sa.CheckConstraint("validation_status = 'draft'", name='ck_snapshot_draft_only'),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('snapshot_id'),
++    sa.UniqueConstraint('snapshot_id', 'organization_id', name='uq_snapshots_org')
++    )
++    op.create_index(op.f('ix_snapshots_organization_id'), 'snapshots', ['organization_id'], unique=False)
++    op.create_table('worksites',
++    sa.Column('site_id', sa.String(length=64), nullable=False),
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('site_name', sa.String(length=255), nullable=False),
++    sa.Column('latitude', sa.Float(), nullable=False),
++    sa.Column('longitude', sa.Float(), nullable=False),
++    sa.Column('jurisdiction_id', sa.String(length=64), nullable=False),
++    sa.Column('timezone', sa.String(length=64), nullable=False),
++    sa.Column('operational_status', sa.String(length=32), nullable=False),
++    sa.Column('regulatory_category', sa.String(length=64), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('site_id'),
++    sa.UniqueConstraint('site_id', 'organization_id', name='uq_worksites_org')
++    )
++    op.create_index(op.f('ix_worksites_organization_id'), 'worksites', ['organization_id'], unique=False)
++    op.create_table('candidate_plans',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('run_id', sa.String(length=64), nullable=False),
++    sa.Column('target_b_paise', sa.Integer(), nullable=False),
++    sa.Column('target_u_slots', sa.Integer(), nullable=False),
++    sa.Column('target_t_score', sa.Integer(), nullable=False),
++    sa.Column('total_exposure_base', sa.Integer(), nullable=False),
++    sa.Column('total_exposure_worst', sa.Integer(), nullable=False),
++    sa.Column('maximum_worker_exposure', sa.Integer(), nullable=False),
++    sa.Column('projected_retained_pay', sa.Integer(), nullable=False),
++    sa.Column('priority_weighted_completion', sa.Integer(), nullable=False),
++    sa.Column('schedule_change_count', sa.Integer(), nullable=False),
++    sa.Column('solver_status', sa.String(length=32), nullable=False),
++    sa.Column('objective_bound', sa.Integer(), nullable=True),
++    sa.Column('pareto_status', sa.String(length=32), nullable=False),
++    sa.Column('recommendation_status', sa.String(length=32), nullable=False),
++    sa.Column('validation_status', sa.String(length=32), nullable=False),
++    sa.CheckConstraint('target_b_paise >= 0 AND target_u_slots >= 0 AND target_t_score >= 0', name='ck_candidate_targets'),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['run_id', 'organization_id'], ['optimization_runs.run_id', 'optimization_runs.organization_id'], name='fk_candidate_plans_run_id_org'),
++    sa.ForeignKeyConstraint(['run_id'], ['optimization_runs.run_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('plan_id'),
++    sa.UniqueConstraint('plan_id', 'organization_id', name='uq_candidate_plans_org')
++    )
++    op.create_index(op.f('ix_candidate_plans_organization_id'), 'candidate_plans', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_candidate_plans_run_id'), 'candidate_plans', ['run_id'], unique=False)
++    op.create_table('work_zones',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('zone_id', sa.String(length=64), nullable=False),
++    sa.Column('site_id', sa.String(length=64), nullable=False),
++    sa.Column('zone_name', sa.String(length=255), nullable=False),
++    sa.Column('environment_type', sa.String(length=32), nullable=False),
++    sa.Column('capacity', sa.Integer(), nullable=False),
++    sa.Column('local_pollution_source', sa.String(length=16), nullable=False),
++    sa.Column('concentration_data_source', sa.String(length=64), nullable=False),
++    sa.Column('protective_control_status', sa.String(length=32), nullable=False),
++    sa.Column('operational_status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['site_id', 'organization_id'], ['worksites.site_id', 'worksites.organization_id'], name='fk_work_zones_site_id_org'),
++    sa.ForeignKeyConstraint(['site_id'], ['worksites.site_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('zone_id'),
++    sa.UniqueConstraint('zone_id', 'organization_id', name='uq_work_zones_org')
++    )
++    op.create_index(op.f('ix_work_zones_organization_id'), 'work_zones', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_work_zones_site_id'), 'work_zones', ['site_id'], unique=False)
++    op.create_table('workers',
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('display_name', sa.String(length=255), nullable=True),
++    sa.Column('employment_type', sa.String(length=32), nullable=False),
++    sa.Column('active', sa.Boolean(), nullable=False),
++    sa.Column('maximum_work_minutes', sa.Integer(), nullable=False),
++    sa.Column('duty_policy_id', sa.String(length=64), nullable=False),
++    sa.Column('home_site_id', sa.String(length=64), nullable=False),
++    sa.Column('record_source', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['home_site_id', 'organization_id'], ['worksites.site_id', 'worksites.organization_id'], name='fk_workers_home_site_id_org'),
++    sa.ForeignKeyConstraint(['home_site_id'], ['worksites.site_id'], ),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('worker_id'),
++    sa.UniqueConstraint('worker_id', 'organization_id', name='uq_workers_org')
++    )
++    op.create_index(op.f('ix_workers_organization_id'), 'workers', ['organization_id'], unique=False)
++    op.create_table('environment_readings',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('reading_id', sa.String(length=64), nullable=False),
++    sa.Column('forecast_id', sa.String(length=64), nullable=True),
++    sa.Column('site_id', sa.String(length=64), nullable=False),
++    sa.Column('zone_id', sa.String(length=64), nullable=True),
++    sa.Column('valid_from', sa.String(length=32), nullable=False),
++    sa.Column('valid_until', sa.String(length=32), nullable=False),
++    sa.Column('pollutant', sa.String(length=16), nullable=False),
++    sa.Column('concentration', sa.Float(), nullable=True),
++    sa.Column('unit', sa.String(length=16), nullable=False),
++    sa.Column('source_type', sa.String(length=32), nullable=False),
++    sa.Column('quality_status', sa.String(length=32), nullable=False),
++    sa.Column('coverage_scope', sa.String(length=32), nullable=False),
++    sa.Column('provenance_reference', sa.String(length=255), nullable=False),
++    sa.ForeignKeyConstraint(['forecast_id'], ['forecast_snapshots.forecast_id'], ),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['site_id', 'organization_id'], ['worksites.site_id', 'worksites.organization_id'], name='fk_environment_readings_site_id_org'),
++    sa.ForeignKeyConstraint(['site_id'], ['worksites.site_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['zone_id', 'organization_id'], ['work_zones.zone_id', 'work_zones.organization_id'], name='fk_environment_readings_zone_id_org'),
++    sa.ForeignKeyConstraint(['zone_id'], ['work_zones.zone_id'], ),
++    sa.PrimaryKeyConstraint('reading_id'),
++    sa.UniqueConstraint('reading_id', 'organization_id', name='uq_environment_readings_org')
++    )
++    op.create_index(op.f('ix_environment_readings_organization_id'), 'environment_readings', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_environment_readings_site_id'), 'environment_readings', ['site_id'], unique=False)
++    op.create_table('plan_approvals',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('approval_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('reviewer_id', sa.String(length=64), nullable=False),
++    sa.Column('approval_status', sa.String(length=32), nullable=False),
++    sa.Column('reviewed_at', sa.DateTime(timezone=True), nullable=False),
++    sa.Column('reason', sa.Text(), nullable=False),
++    sa.Column('policy_version', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_plan_approvals_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('approval_id'),
++    sa.UniqueConstraint('approval_id', 'organization_id', name='uq_plan_approvals_org')
++    )
++    op.create_index(op.f('ix_plan_approvals_organization_id'), 'plan_approvals', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_plan_approvals_plan_id'), 'plan_approvals', ['plan_id'], unique=False)
++    op.create_table('plan_scenario_metrics',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('metric_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('scenario_id', sa.String(length=64), nullable=False),
++    sa.Column('total_exposure', sa.Integer(), nullable=False),
++    sa.Column('max_worker_exposure', sa.Integer(), nullable=False),
++    sa.Column('worker_exposures_json', sa.Text(), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_plan_scenario_metrics_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['scenario_id'], ['pollution_scenarios.scenario_id'], ),
++    sa.PrimaryKeyConstraint('metric_id'),
++    sa.UniqueConstraint('metric_id', 'organization_id', name='uq_plan_scenario_metrics_org')
++    )
++    op.create_index(op.f('ix_plan_scenario_metrics_organization_id'), 'plan_scenario_metrics', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_plan_scenario_metrics_plan_id'), 'plan_scenario_metrics', ['plan_id'], unique=False)
++    op.create_table('scenario_concentrations',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('conc_id', sa.String(length=64), nullable=False),
++    sa.Column('scenario_id', sa.String(length=64), nullable=False),
++    sa.Column('zone_id', sa.String(length=64), nullable=False),
++    sa.Column('slot_index', sa.Integer(), nullable=False),
++    sa.Column('pollutant', sa.String(length=16), nullable=False),
++    sa.Column('concentration', sa.Float(), nullable=True),
++    sa.Column('unit', sa.String(length=16), nullable=False),
++    sa.Column('provenance_reference', sa.String(length=255), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['scenario_id'], ['pollution_scenarios.scenario_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['zone_id', 'organization_id'], ['work_zones.zone_id', 'work_zones.organization_id'], name='fk_scenario_concentrations_zone_id_org'),
++    sa.ForeignKeyConstraint(['zone_id'], ['work_zones.zone_id'], ),
++    sa.PrimaryKeyConstraint('conc_id'),
++    sa.UniqueConstraint('conc_id', 'organization_id', name='uq_scenario_concentrations_org')
++    )
++    op.create_index(op.f('ix_scenario_concentrations_organization_id'), 'scenario_concentrations', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_scenario_concentrations_scenario_id'), 'scenario_concentrations', ['scenario_id'], unique=False)
++    op.create_table('solver_stage_results',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('stage_result_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('stage_index', sa.Integer(), nullable=False),
++    sa.Column('solver_status', sa.String(length=32), nullable=False),
++    sa.Column('objective_value', sa.Integer(), nullable=True),
++    sa.Column('proven_bound', sa.Integer(), nullable=True),
++    sa.Column('elapsed_ms', sa.Integer(), nullable=False),
++    sa.CheckConstraint("solver_status IN ('OPTIMAL','FEASIBLE','INFEASIBLE','UNKNOWN','MODEL_INVALID')", name='ck_stage_status'),
++    sa.CheckConstraint('stage_index >= 0 AND elapsed_ms >= 0', name='ck_stage_nonnegative'),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_solver_stage_results_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('stage_result_id'),
++    sa.UniqueConstraint('plan_id', 'stage_index', name='uq_plan_stage'),
++    sa.UniqueConstraint('stage_result_id', 'organization_id', name='uq_solver_stage_results_org')
++    )
++    op.create_index(op.f('ix_solver_stage_results_organization_id'), 'solver_stage_results', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_solver_stage_results_plan_id'), 'solver_stage_results', ['plan_id'], unique=False)
++    op.create_table('tasks',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=False),
++    sa.Column('site_id', sa.String(length=64), nullable=False),
++    sa.Column('zone_id', sa.String(length=64), nullable=False),
++    sa.Column('task_name', sa.String(length=255), nullable=False),
++    sa.Column('task_category', sa.String(length=64), nullable=False),
++    sa.Column('duration_minutes', sa.Integer(), nullable=False),
++    sa.Column('required_workers', sa.Integer(), nullable=False),
++    sa.Column('priority', sa.Integer(), nullable=False),
++    sa.Column('earliest_start', sa.Integer(), nullable=False),
++    sa.Column('latest_finish', sa.Integer(), nullable=False),
++    sa.Column('splittable', sa.Boolean(), nullable=False),
++    sa.Column('min_segment_minutes', sa.Integer(), nullable=False),
++    sa.Column('alternative_paid_work', sa.Boolean(), nullable=False),
++    sa.Column('status', sa.String(length=32), nullable=False),
++    sa.Column('hazard_tags_json', sa.Text(), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['site_id', 'organization_id'], ['worksites.site_id', 'worksites.organization_id'], name='fk_tasks_site_id_org'),
++    sa.ForeignKeyConstraint(['site_id'], ['worksites.site_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['zone_id', 'organization_id'], ['work_zones.zone_id', 'work_zones.organization_id'], name='fk_tasks_zone_id_org'),
++    sa.ForeignKeyConstraint(['zone_id'], ['work_zones.zone_id'], ),
++    sa.PrimaryKeyConstraint('task_id'),
++    sa.UniqueConstraint('task_id', 'organization_id', name='uq_tasks_org')
++    )
++    op.create_index(op.f('ix_tasks_organization_id'), 'tasks', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_tasks_site_id'), 'tasks', ['site_id'], unique=False)
++    op.create_table('wage_projections',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('wage_proj_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('expected_pay_paise', sa.Integer(), nullable=False),
++    sa.Column('owed_pay_paise', sa.Integer(), nullable=False),
++    sa.Column('projected_retained_pay_paise', sa.Integer(), nullable=False),
++    sa.Column('potential_income_gap_paise', sa.Integer(), nullable=False),
++    sa.Column('calculation_version', sa.String(length=32), nullable=False),
++    sa.Column('assumptions_json', sa.Text(), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_wage_projections_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_wage_projections_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ),
++    sa.PrimaryKeyConstraint('wage_proj_id'),
++    sa.UniqueConstraint('wage_proj_id', 'organization_id', name='uq_wage_projections_org')
++    )
++    op.create_index(op.f('ix_wage_projections_organization_id'), 'wage_projections', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_wage_projections_plan_id'), 'wage_projections', ['plan_id'], unique=False)
++    op.create_table('worker_availability',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('availability_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('available_from', sa.String(length=32), nullable=False),
++    sa.Column('available_until', sa.String(length=32), nullable=False),
++    sa.Column('availability_status', sa.String(length=32), nullable=False),
++    sa.Column('source', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_availability_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('availability_id'),
++    sa.UniqueConstraint('availability_id', 'organization_id', name='uq_worker_availability_org')
++    )
++    op.create_index(op.f('ix_worker_availability_organization_id'), 'worker_availability', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_availability_worker_id'), 'worker_availability', ['worker_id'], unique=False)
++    op.create_table('worker_duty_restrictions',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('restriction_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('restriction_type', sa.String(length=64), nullable=False),
++    sa.Column('prohibited_zone_types_json', sa.Text(), nullable=False),
++    sa.Column('valid_from', sa.String(length=32), nullable=False),
++    sa.Column('valid_until', sa.String(length=32), nullable=True),
++    sa.Column('verification_status', sa.String(length=32), nullable=False),
++    sa.Column('authorization_reference', sa.String(length=128), nullable=True),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_duty_restrictions_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('restriction_id'),
++    sa.UniqueConstraint('restriction_id', 'organization_id', name='uq_worker_duty_restrictions_org')
++    )
++    op.create_index(op.f('ix_worker_duty_restrictions_organization_id'), 'worker_duty_restrictions', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_duty_restrictions_worker_id'), 'worker_duty_restrictions', ['worker_id'], unique=False)
++    op.create_table('worker_exposure_history',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('history_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('exposure_date', sa.String(length=16), nullable=False),
++    sa.Column('exposure_proxy', sa.Integer(), nullable=True),
++    sa.Column('unit', sa.String(length=32), nullable=False),
++    sa.Column('coverage_minutes', sa.Integer(), nullable=False),
++    sa.Column('source_type', sa.String(length=32), nullable=False),
++    sa.Column('methodology_version', sa.String(length=32), nullable=False),
++    sa.Column('assignment_id', sa.String(length=64), nullable=True),
++    sa.Column('completeness_status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_exposure_history_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('history_id'),
++    sa.UniqueConstraint('history_id', 'organization_id', name='uq_worker_exposure_history_org')
++    )
++    op.create_index(op.f('ix_worker_exposure_history_organization_id'), 'worker_exposure_history', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_exposure_history_worker_id'), 'worker_exposure_history', ['worker_id'], unique=False)
++    op.create_table('worker_pay_terms',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('pay_terms_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('pay_type', sa.String(length=32), nullable=False),
++    sa.Column('rate_paise', sa.Integer(), nullable=False),
++    sa.Column('normal_paid_minutes', sa.Integer(), nullable=False),
++    sa.Column('guaranteed_pay_paise', sa.Integer(), nullable=False),
++    sa.Column('paid_break_policy', sa.String(length=64), nullable=False),
++    sa.Column('partial_day_policy', sa.String(length=64), nullable=False),
++    sa.Column('effective_from', sa.String(length=32), nullable=False),
++    sa.Column('effective_until', sa.String(length=32), nullable=True),
++    sa.Column('verification_status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_pay_terms_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('pay_terms_id'),
++    sa.UniqueConstraint('pay_terms_id', 'organization_id', name='uq_worker_pay_terms_org')
++    )
++    op.create_index(op.f('ix_worker_pay_terms_organization_id'), 'worker_pay_terms', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_pay_terms_worker_id'), 'worker_pay_terms', ['worker_id'], unique=False)
++    op.create_table('worker_skills',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('skill_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('skill_code', sa.String(length=64), nullable=False),
++    sa.Column('verification_status', sa.String(length=32), nullable=False),
++    sa.Column('verification_reference', sa.String(length=128), nullable=True),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_skills_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('skill_id'),
++    sa.UniqueConstraint('skill_id', 'organization_id', name='uq_worker_skills_org')
++    )
++    op.create_index(op.f('ix_worker_skills_organization_id'), 'worker_skills', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_skills_worker_id'), 'worker_skills', ['worker_id'], unique=False)
++    op.create_table('worker_slot_states',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('slot_state_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('slot_index', sa.Integer(), nullable=False),
++    sa.Column('activity_state', sa.String(length=32), nullable=False),
++    sa.Column('location_zone_id', sa.String(length=64), nullable=True),
++    sa.ForeignKeyConstraint(['location_zone_id', 'organization_id'], ['work_zones.zone_id', 'work_zones.organization_id'], name='fk_worker_slot_states_location_zone_id_org'),
++    sa.ForeignKeyConstraint(['location_zone_id'], ['work_zones.zone_id'], ),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_worker_slot_states_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_worker_slot_states_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ),
++    sa.PrimaryKeyConstraint('slot_state_id'),
++    sa.UniqueConstraint('plan_id', 'worker_id', 'slot_index', name='uq_plan_worker_slot'),
++    sa.UniqueConstraint('slot_state_id', 'organization_id', name='uq_worker_slot_states_org')
++    )
++    op.create_index(op.f('ix_worker_slot_states_organization_id'), 'worker_slot_states', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_worker_slot_states_plan_id'), 'worker_slot_states', ['plan_id'], unique=False)
++    op.create_table('baseline_assignments',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('assignment_ref', sa.String(length=64), nullable=False),
++    sa.Column('baseline_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=False),
++    sa.Column('start_at', sa.String(length=32), nullable=False),
++    sa.Column('end_at', sa.String(length=32), nullable=False),
++    sa.Column('assignment_status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_baseline_assignments_task_id_org'),
++    sa.ForeignKeyConstraint(['task_id'], ['tasks.task_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_baseline_assignments_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('assignment_ref'),
++    sa.UniqueConstraint('assignment_ref', 'organization_id', name='uq_baseline_assignments_org')
++    )
++    op.create_index(op.f('ix_baseline_assignments_baseline_id'), 'baseline_assignments', ['baseline_id'], unique=False)
++    op.create_index(op.f('ix_baseline_assignments_organization_id'), 'baseline_assignments', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_baseline_assignments_worker_id'), 'baseline_assignments', ['worker_id'], unique=False)
++    op.create_table('disruption_ledger',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('event_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=False),
++    sa.Column('original_assignment_id', sa.String(length=64), nullable=False),
++    sa.Column('disruption_start', sa.String(length=32), nullable=False),
++    sa.Column('disruption_end', sa.String(length=32), nullable=False),
++    sa.Column('reason_code', sa.String(length=64), nullable=False),
++    sa.Column('regulatory_reference', sa.String(length=128), nullable=True),
++    sa.Column('alternative_assignment_id', sa.String(length=64), nullable=True),
++    sa.Column('actual_lost_work_minutes', sa.Integer(), nullable=False),
++    sa.Column('estimated_income_gap_paise', sa.Integer(), nullable=False),
++    sa.Column('event_status', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_disruption_ledger_task_id_org'),
++    sa.ForeignKeyConstraint(['task_id'], ['tasks.task_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_disruption_ledger_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('event_id'),
++    sa.UniqueConstraint('event_id', 'organization_id', name='uq_disruption_ledger_org')
++    )
++    op.create_index(op.f('ix_disruption_ledger_organization_id'), 'disruption_ledger', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_disruption_ledger_worker_id'), 'disruption_ledger', ['worker_id'], unique=False)
++    op.create_table('plan_assignments',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('assignment_id', sa.String(length=64), nullable=False),
++    sa.Column('plan_id', sa.String(length=64), nullable=False),
++    sa.Column('worker_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=True),
++    sa.Column('zone_id', sa.String(length=64), nullable=False),
++    sa.Column('start_at', sa.String(length=32), nullable=False),
++    sa.Column('end_at', sa.String(length=32), nullable=False),
++    sa.Column('paid_minutes', sa.Integer(), nullable=False),
++    sa.Column('assignment_type', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['plan_id', 'organization_id'], ['candidate_plans.plan_id', 'candidate_plans.organization_id'], name='fk_plan_assignments_plan_id_org'),
++    sa.ForeignKeyConstraint(['plan_id'], ['candidate_plans.plan_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_plan_assignments_task_id_org'),
++    sa.ForeignKeyConstraint(['task_id'], ['tasks.task_id'], ),
++    sa.ForeignKeyConstraint(['worker_id', 'organization_id'], ['workers.worker_id', 'workers.organization_id'], name='fk_plan_assignments_worker_id_org'),
++    sa.ForeignKeyConstraint(['worker_id'], ['workers.worker_id'], ),
++    sa.ForeignKeyConstraint(['zone_id', 'organization_id'], ['work_zones.zone_id', 'work_zones.organization_id'], name='fk_plan_assignments_zone_id_org'),
++    sa.ForeignKeyConstraint(['zone_id'], ['work_zones.zone_id'], ),
++    sa.PrimaryKeyConstraint('assignment_id'),
++    sa.UniqueConstraint('assignment_id', 'organization_id', name='uq_plan_assignments_org')
++    )
++    op.create_index(op.f('ix_plan_assignments_organization_id'), 'plan_assignments', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_plan_assignments_plan_id'), 'plan_assignments', ['plan_id'], unique=False)
++    op.create_table('task_dependencies',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('dep_id', sa.String(length=64), nullable=False),
++    sa.Column('predecessor_task_id', sa.String(length=64), nullable=False),
++    sa.Column('successor_task_id', sa.String(length=64), nullable=False),
++    sa.Column('dependency_type', sa.String(length=32), nullable=False),
++    sa.Column('minimum_lag_minutes', sa.Integer(), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['predecessor_task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_task_dependencies_predecessor_task_id_org'),
++    sa.ForeignKeyConstraint(['predecessor_task_id'], ['tasks.task_id'], ondelete='CASCADE'),
++    sa.ForeignKeyConstraint(['successor_task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_task_dependencies_successor_task_id_org'),
++    sa.ForeignKeyConstraint(['successor_task_id'], ['tasks.task_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('dep_id'),
++    sa.UniqueConstraint('dep_id', 'organization_id', name='uq_task_dependencies_org')
++    )
++    op.create_index(op.f('ix_task_dependencies_organization_id'), 'task_dependencies', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_task_dependencies_predecessor_task_id'), 'task_dependencies', ['predecessor_task_id'], unique=False)
++    op.create_index(op.f('ix_task_dependencies_successor_task_id'), 'task_dependencies', ['successor_task_id'], unique=False)
++    op.create_table('task_eligibility_decisions',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('decision_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=False),
++    sa.Column('slot_interval', sa.String(length=64), nullable=False),
++    sa.Column('regulatory_snapshot_ref', sa.String(length=64), nullable=False),
++    sa.Column('status', sa.String(length=32), nullable=False),
++    sa.Column('reason', sa.Text(), nullable=False),
++    sa.Column('rule_references_json', sa.Text(), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_task_eligibility_decisions_task_id_org'),
++    sa.ForeignKeyConstraint(['task_id'], ['tasks.task_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('decision_id'),
++    sa.UniqueConstraint('decision_id', 'organization_id', name='uq_task_eligibility_decisions_org')
++    )
++    op.create_index(op.f('ix_task_eligibility_decisions_organization_id'), 'task_eligibility_decisions', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_task_eligibility_decisions_task_id'), 'task_eligibility_decisions', ['task_id'], unique=False)
++    op.create_table('task_skill_requirements',
++    sa.Column('organization_id', sa.String(length=64), nullable=False),
++    sa.Column('req_id', sa.String(length=64), nullable=False),
++    sa.Column('task_id', sa.String(length=64), nullable=False),
++    sa.Column('required_skill', sa.String(length=64), nullable=False),
++    sa.Column('required_count', sa.Integer(), nullable=False),
++    sa.Column('qualification_scope', sa.String(length=32), nullable=False),
++    sa.ForeignKeyConstraint(['organization_id'], ['organizations.organization_id'], ),
++    sa.ForeignKeyConstraint(['task_id', 'organization_id'], ['tasks.task_id', 'tasks.organization_id'], name='fk_task_skill_requirements_task_id_org'),
++    sa.ForeignKeyConstraint(['task_id'], ['tasks.task_id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('req_id'),
++    sa.UniqueConstraint('req_id', 'organization_id', name='uq_task_skill_requirements_org')
++    )
++    op.create_index(op.f('ix_task_skill_requirements_organization_id'), 'task_skill_requirements', ['organization_id'], unique=False)
++    op.create_index(op.f('ix_task_skill_requirements_task_id'), 'task_skill_requirements', ['task_id'], unique=False)
++    # ### end Alembic commands ###
++    op.execute("CREATE TRIGGER trg_snapshots_no_update BEFORE UPDATE ON snapshots BEGIN SELECT RAISE(ABORT, 'Snapshots are immutable'); END;")
++    op.execute("CREATE TRIGGER trg_snapshots_no_delete BEFORE DELETE ON snapshots BEGIN SELECT RAISE(ABORT, 'Snapshots are immutable'); END;")
+ 
+ 
+ def downgrade() -> None:
+     op.execute("DROP TRIGGER IF EXISTS trg_snapshots_no_delete")
+     op.execute("DROP TRIGGER IF EXISTS trg_snapshots_no_update")
+-    for tbl in [
+-        "solver_stage_results", "worker_slot_states", "snapshots", "plan_approvals",
+-        "plan_scenario_metrics", "plan_assignments", "disruption_ledger", "wage_projections",
+-        "candidate_plans", "optimization_runs", "worker_pay_terms", "task_eligibility_decisions",
+-        "regulatory_activations", "regulatory_rules", "regulatory_documents", "scenario_concentrations",
+-        "pollution_scenarios", "scenario_sets", "environment_readings", "forecast_snapshots",
+-        "baseline_assignments", "task_dependencies", "task_skill_requirements", "tasks",
+-        "worker_exposure_history", "worker_duty_restrictions", "worker_availability", "worker_skills",
+-        "workers", "work_zones", "worksites", "organizations", "industry_profiles",
+-    ]:
+-        op.drop_table(tbl)
++# ### commands auto generated by Alembic - please adjust! ###
++    op.drop_index(op.f('ix_task_skill_requirements_task_id'), table_name='task_skill_requirements')
++    op.drop_index(op.f('ix_task_skill_requirements_organization_id'), table_name='task_skill_requirements')
++    op.drop_table('task_skill_requirements')
++    op.drop_index(op.f('ix_task_eligibility_decisions_task_id'), table_name='task_eligibility_decisions')
++    op.drop_index(op.f('ix_task_eligibility_decisions_organization_id'), table_name='task_eligibility_decisions')
++    op.drop_table('task_eligibility_decisions')
++    op.drop_index(op.f('ix_task_dependencies_successor_task_id'), table_name='task_dependencies')
++    op.drop_index(op.f('ix_task_dependencies_predecessor_task_id'), table_name='task_dependencies')
++    op.drop_index(op.f('ix_task_dependencies_organization_id'), table_name='task_dependencies')
++    op.drop_table('task_dependencies')
++    op.drop_index(op.f('ix_plan_assignments_plan_id'), table_name='plan_assignments')
++    op.drop_index(op.f('ix_plan_assignments_organization_id'), table_name='plan_assignments')
++    op.drop_table('plan_assignments')
++    op.drop_index(op.f('ix_disruption_ledger_worker_id'), table_name='disruption_ledger')
++    op.drop_index(op.f('ix_disruption_ledger_organization_id'), table_name='disruption_ledger')
++    op.drop_table('disruption_ledger')
++    op.drop_index(op.f('ix_baseline_assignments_worker_id'), table_name='baseline_assignments')
++    op.drop_index(op.f('ix_baseline_assignments_organization_id'), table_name='baseline_assignments')
++    op.drop_index(op.f('ix_baseline_assignments_baseline_id'), table_name='baseline_assignments')
++    op.drop_table('baseline_assignments')
++    op.drop_index(op.f('ix_worker_slot_states_plan_id'), table_name='worker_slot_states')
++    op.drop_index(op.f('ix_worker_slot_states_organization_id'), table_name='worker_slot_states')
++    op.drop_table('worker_slot_states')
++    op.drop_index(op.f('ix_worker_skills_worker_id'), table_name='worker_skills')
++    op.drop_index(op.f('ix_worker_skills_organization_id'), table_name='worker_skills')
++    op.drop_table('worker_skills')
++    op.drop_index(op.f('ix_worker_pay_terms_worker_id'), table_name='worker_pay_terms')
++    op.drop_index(op.f('ix_worker_pay_terms_organization_id'), table_name='worker_pay_terms')
++    op.drop_table('worker_pay_terms')
++    op.drop_index(op.f('ix_worker_exposure_history_worker_id'), table_name='worker_exposure_history')
++    op.drop_index(op.f('ix_worker_exposure_history_organization_id'), table_name='worker_exposure_history')
++    op.drop_table('worker_exposure_history')
++    op.drop_index(op.f('ix_worker_duty_restrictions_worker_id'), table_name='worker_duty_restrictions')
++    op.drop_index(op.f('ix_worker_duty_restrictions_organization_id'), table_name='worker_duty_restrictions')
++    op.drop_table('worker_duty_restrictions')
++    op.drop_index(op.f('ix_worker_availability_worker_id'), table_name='worker_availability')
++    op.drop_index(op.f('ix_worker_availability_organization_id'), table_name='worker_availability')
++    op.drop_table('worker_availability')
++    op.drop_index(op.f('ix_wage_projections_plan_id'), table_name='wage_projections')
++    op.drop_index(op.f('ix_wage_projections_organization_id'), table_name='wage_projections')
++    op.drop_table('wage_projections')
++    op.drop_index(op.f('ix_tasks_site_id'), table_name='tasks')
++    op.drop_index(op.f('ix_tasks_organization_id'), table_name='tasks')
++    op.drop_table('tasks')
++    op.drop_index(op.f('ix_solver_stage_results_plan_id'), table_name='solver_stage_results')
++    op.drop_index(op.f('ix_solver_stage_results_organization_id'), table_name='solver_stage_results')
++    op.drop_table('solver_stage_results')
++    op.drop_index(op.f('ix_scenario_concentrations_scenario_id'), table_name='scenario_concentrations')
++    op.drop_index(op.f('ix_scenario_concentrations_organization_id'), table_name='scenario_concentrations')
++    op.drop_table('scenario_concentrations')
++    op.drop_index(op.f('ix_plan_scenario_metrics_plan_id'), table_name='plan_scenario_metrics')
++    op.drop_index(op.f('ix_plan_scenario_metrics_organization_id'), table_name='plan_scenario_metrics')
++    op.drop_table('plan_scenario_metrics')
++    op.drop_index(op.f('ix_plan_approvals_plan_id'), table_name='plan_approvals')
++    op.drop_index(op.f('ix_plan_approvals_organization_id'), table_name='plan_approvals')
++    op.drop_table('plan_approvals')
++    op.drop_index(op.f('ix_environment_readings_site_id'), table_name='environment_readings')
++    op.drop_index(op.f('ix_environment_readings_organization_id'), table_name='environment_readings')
++    op.drop_table('environment_readings')
++    op.drop_index(op.f('ix_workers_organization_id'), table_name='workers')
++    op.drop_table('workers')
++    op.drop_index(op.f('ix_work_zones_site_id'), table_name='work_zones')
++    op.drop_index(op.f('ix_work_zones_organization_id'), table_name='work_zones')
++    op.drop_table('work_zones')
++    op.drop_index(op.f('ix_candidate_plans_run_id'), table_name='candidate_plans')
++    op.drop_index(op.f('ix_candidate_plans_organization_id'), table_name='candidate_plans')
++    op.drop_table('candidate_plans')
++    op.drop_index(op.f('ix_worksites_organization_id'), table_name='worksites')
++    op.drop_table('worksites')
++    op.drop_index(op.f('ix_snapshots_organization_id'), table_name='snapshots')
++    op.drop_table('snapshots')
++    op.drop_index(op.f('ix_pollution_scenarios_scenario_set_id'), table_name='pollution_scenarios')
++    op.drop_table('pollution_scenarios')
++    op.drop_index(op.f('ix_optimization_runs_organization_id'), table_name='optimization_runs')
++    op.drop_table('optimization_runs')
++    op.drop_table('scenario_sets')
++    op.drop_index(op.f('ix_regulatory_rules_document_id'), table_name='regulatory_rules')
++    op.drop_table('regulatory_rules')
++    op.drop_index(op.f('ix_regulatory_activations_document_id'), table_name='regulatory_activations')
++    op.drop_table('regulatory_activations')
++    op.drop_table('organizations')
++    op.drop_index(op.f('ix_regulatory_documents_jurisdiction_id'), table_name='regulatory_documents')
++    op.drop_table('regulatory_documents')
++    op.drop_table('industry_profiles')
++    op.drop_table('forecast_snapshots')
++    # ### end Alembic commands ###
+--- a/.planning/STATE.md
++++ b/.planning/STATE.md
+@@ -8,3 +8,14 @@
+ - **Master SHA-256:** `9CD2A32678FA7EA544190697506B31A33D77CB4D3EF4D16EEA6CDE33DC953976`
+ - **Git Baseline:** `main` at `3f3d16a52f045b027c92736297eb9c1b97c9b912` (`origin/main` synced)
+ - **Execution Mode:** `interactive` (`commit_docs: false`, max 3 implementation agents + 1 verifier)
++
++## B02 final correction handoff (2026-12-08)
++
++- Current status: final correction review pending human acceptance; no B03 advancement.
++- Authorization: user's seven confirmed B02 defects and final review ZIP request in this session.
++- Evidence: `SmogShift_B02_Final_Review/REVIEW.md` and `evidence/*.json`; 113 affected tests passed.
++- Fresh Alembic metadata comparison: zero differences; 66 cross-organization insert/update rejection cases passed.
++- Snapshots remain explicitly draft-only until complete domain-input validation exists. Ruff unavailable; no dependencies installed.
++- Actual starting/current HEAD: `4ee944c10025857614ebb6f850c728069a0aed71`; no commit, branch, push or deployment performed.
++- Master V5.0 SHA-256: `9CD2A32678FA7EA544190697506B31A33D77CB4D3EF4D16EEA6CDE33DC953976`.
++- Executor: Codex (GPT-6 family; exact runtime model identifier unavailable).

@@ -1,0 +1,186 @@
+diff --git a/.gitignore b/.gitignore
+index ef75962..c857fc8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -53,6 +53,7 @@ htmlcov/
+ .nyc_output/
+ test-results/
+ playwright-report/
++.pytest_tmp/
+ 
+ # Explicitly retained (never ignore):
+ !.env.example
+diff --git a/.planning/ROADMAP.md b/.planning/ROADMAP.md
+index 0b7dacb..5136dfe 100644
+--- a/.planning/ROADMAP.md
++++ b/.planning/ROADMAP.md
+@@ -8,10 +8,10 @@
+ **Status:** Complete (`B01.1–B01.8` verified)
+ **Goal:** Establish governance (`AGENTS.md`), extract 13 focused engineering specifications, create initial Git baseline commit (`3f3d16a`), configure private GitHub remote, initialize GSD, and establish technical foundation + Compose runtime.
+ 
+-> **BLOCKING CHECKPOINT (Pre-B02):** Discuss and create the user's reserved special file before starting Phase 2 (`B02`).
++> **BLOCKING CHECKPOINT (Pre-B02):** Approved and closed (teammate briefing PDF accepted).
+ 
+ ### Phase 2: B02 — Backend Core & Database Foundation
+-**Status:** Pending
++**Status:** Planned (`02-01-PLAN.md` awaiting approval)
+ **Depends on:** Phase 1 (`B01`), Pre-B02 special-file checkpoint
+ **Goal:** Implement core FastAPI structure and Round 1 SQLite persistence schema (`docs/DATABASE.md`).
+ 
+diff --git a/.planning/STATE.md b/.planning/STATE.md
+index 247700c..3c18667 100644
+--- a/.planning/STATE.md
++++ b/.planning/STATE.md
+@@ -1,6 +1,6 @@
+ # SmogShift Project State
+ 
+-- **Current Milestone:** `B01` Complete (`B01.1–B01.8` verified); **Next:** Pre-B02 Blocking Checkpoint
++- **Current Milestone:** `B02` Planned (Pre-B02 special-file checkpoint approved & closed)
+ - **Wave 1–3 Evidence:** Python `3.14.3` deps locked (`ortools==9.15.6755`, `fastapi==0.165.2`, `pydantic==2.14.4`); `pytest` 6/6 passed (`test_health.py` 2/2, `test_contracts.py` 4/4); `vitest` 1/1 passed; `tsc -b && vite build` passed; `openapi-typescript` generated `api.d.ts`; `compose.yaml` 4-service build, live `/health` (200), frontend (200), worker/monitor logs, and clean shutdown verified.
+ - **Accepted GSD Limitations:** `W006` (no phase directories on disk prior to execution) and `W010` (no `gsd-*` agents in global `.gemini/antigravity/agents`; falls back to `general-purpose`).
+ - **Next Blocking Gate:** Pre-B02 checkpoint — Discuss and create the user's reserved special file
+@@ -8,3 +8,14 @@
+ - **Master SHA-256:** `9CD2A32678FA7EA544190697506B31A33D77CB4D3EF4D16EEA6CDE33DC953976`
+ - **Git Baseline:** `main` at `3f3d16a52f045b027c92736297eb9c1b97c9b912` (`origin/main` synced)
+ - **Execution Mode:** `interactive` (`commit_docs: false`, max 3 implementation agents + 1 verifier)
++
++## B02 final correction handoff (2026-12-08)
++
++- Current status: final correction review pending human acceptance; no B03 advancement.
++- Authorization: user's seven confirmed B02 defects and final review ZIP request in this session.
++- Evidence: `SmogShift_B02_Final_Review/REVIEW.md` and `evidence/*.json`; 113 affected tests passed.
++- Fresh Alembic metadata comparison: zero differences; 66 cross-organization insert/update rejection cases passed.
++- Snapshots remain explicitly draft-only until complete domain-input validation exists. Ruff unavailable; no dependencies installed.
++- Actual starting/current HEAD: `4ee944c10025857614ebb6f850c728069a0aed71`; no commit, branch, push or deployment performed.
++- Master V5.0 SHA-256: `9CD2A32678FA7EA544190697506B31A33D77CB4D3EF4D16EEA6CDE33DC953976`.
++- Executor: Codex (GPT-6 family; exact runtime model identifier unavailable).
+diff --git a/backend/requirements.in b/backend/requirements.in
+index 025d9bf..1062df7 100644
+--- a/backend/requirements.in
++++ b/backend/requirements.in
+@@ -2,6 +2,10 @@ fastapi>=0.115.0
+ uvicorn[standard]>=0.32.0
+ pydantic>=2.10.0
+ ortools>=9.11.0
++sqlalchemy>=2.0.36
++alembic>=1.14.0
++pandas>=2.2.0
++openpyxl>=3.1.5
+ pytest>=8.3.0
+ httpx>=0.27.0
+ hypothesis>=6.120.0
+diff --git a/backend/requirements.txt b/backend/requirements.txt
+index 7fc1de7..fa42c5e 100644
+--- a/backend/requirements.txt
++++ b/backend/requirements.txt
+@@ -6,6 +6,8 @@
+ #
+ absl-py==2.5.1
+     # via ortools
++alembic==1.20.1
++    # via -r backend/requirements.in
+ annotated-doc==0.0.7
+     # via fastapi
+ annotated-types==0.8.0
+@@ -24,6 +26,8 @@ click==8.5.1
+     # via uvicorn
+ colorama==0.4.6
+     # via pytest
++et-xmlfile==2.0.0
++    # via openpyxl
+ fastapi==0.165.2
+     # via -r backend/requirements.in
+ h11==0.16.0
+@@ -46,10 +50,16 @@ immutabledict==4.3.1
+     # via ortools
+ iniconfig==2.3.1
+     # via pytest
++mako==1.4.3
++    # via alembic
++markupsafe==3.0.4
++    # via mako
+ numpy==2.5.5
+     # via
+     #   ortools
+     #   pandas
++openpyxl==3.1.5
++    # via -r backend/requirements.in
+ opentelemetry-api==1.46.1
+     # via fastapi
+ ortools==9.15.6755
+@@ -57,7 +67,9 @@ ortools==9.15.6755
+ packaging==26.4
+     # via pytest
+ pandas==3.1.2
+-    # via ortools
++    # via
++    #   -r backend/requirements.in
++    #   ortools
+ pluggy==1.7.0
+     # via pytest
+ protobuf==6.33.6
+@@ -80,16 +92,22 @@ pyyaml==6.0.4
+     # via uvicorn
+ sortedcontainers==2.4.0
+     # via hypothesis
++sqlalchemy==2.1.10
++    # via
++    #   -r backend/requirements.in
++    #   alembic
+ starlette==1.10.0
+     # via fastapi
+ typing-extensions==4.16.0
+     # via
++    #   alembic
+     #   anyio
+     #   fastapi
+     #   opentelemetry-api
+     #   ortools
+     #   pydantic
+     #   pydantic-core
++    #   sqlalchemy
+     #   typing-inspection
+ typing-inspection==0.4.5
+     # via
+diff --git a/backend/src/smogshift/core/contracts.py b/backend/src/smogshift/core/contracts.py
+index f1b256b..39e814f 100644
+--- a/backend/src/smogshift/core/contracts.py
++++ b/backend/src/smogshift/core/contracts.py
+@@ -2,7 +2,7 @@
+ 
+ from enum import StrEnum
+ 
+-from pydantic import BaseModel, Field, computed_field
++from pydantic import BaseModel, Field, computed_field, model_validator
+ 
+ 
+ class ActivityState(StrEnum):
+@@ -41,6 +41,13 @@ class WageProjection(BaseModel):
+     projected_pay_paise: int = Field(ge=0, description="Projected earnings A_i in paise")
+     owed_pay_paise: int = Field(ge=0, description="Verified owed pay in paise (H23/H34)")
+ 
++    @model_validator(mode="after")
++    def enforce_owed_pay(self) -> "WageProjection":
++        """H23: projected earnings in paise cannot undercut verified owed pay."""
++        if self.projected_pay_paise < self.owed_pay_paise:
++            raise ValueError("H23: projected pay must be at least owed pay")
++        return self
++
+     @computed_field
+     @property
+     def capped_baseline_preserved_paise(self) -> int:
+diff --git a/backend/tests/test_contracts.py b/backend/tests/test_contracts.py
+index 9321e00..56f3d44 100644
+--- a/backend/tests/test_contracts.py
++++ b/backend/tests/test_contracts.py
+@@ -54,3 +54,10 @@ def test_candidate_target_non_negative() -> None:
+     """Verify CandidateTarget accepts valid non-negative integer tuples."""
+     ct = CandidateTarget(target_b_paise=50000, target_u_slots=16, target_t_score=100)
+     assert ct.target_b_paise == 50000
++
++
++def test_h23_rejects_projected_below_owed():
++    import pytest
++    from pydantic import ValidationError
++    with pytest.raises(ValidationError, match="H23"):
++        WageProjection(worker_id="W", baseline_pay_paise=100, projected_pay_paise=99, owed_pay_paise=100)

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Coding\\SmogShift\\backend\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "tests/test_b02_integration.py",
+    "-q",
+    "--tb=short"
+  ],
+  "budget_seconds": 120,
+  "duration_seconds": 19.018,
+  "exit_code": 0,
+  "stdout": "..                                                                       [100%]\n============================== warnings summary ===============================\ntests/test_b02_integration.py::test_import_to_snapshot_and_bulk_immutability\ntests/test_b02_integration.py::test_cross_organization_isolation_and_h23_owed_pay\n  D:\\Coding\\SmogShift\\backend\\.venv\\Lib\\site-packages\\alembic\\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.\n    util.warn_deprecated(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n2 passed, 2 warnings in 12.35s\n",
+  "stderr": ""
+}

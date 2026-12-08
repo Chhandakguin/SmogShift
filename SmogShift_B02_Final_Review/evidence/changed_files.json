@@ -1,0 +1,15 @@
+[
+  "backend/src/smogshift/core/contracts.py",
+  "backend/src/smogshift/database/models.py",
+  "backend/src/smogshift/fixtures/synthetic.py",
+  "backend/src/smogshift/services/imports.py",
+  "backend/src/smogshift/services/snapshots.py",
+  "backend/tests/test_b02_final_corrections.py",
+  "backend/tests/test_b02_integration.py",
+  "backend/tests/test_contracts.py",
+  "backend/tests/test_db_models.py",
+  "backend/tests/test_imports_snapshots.py",
+  "backend/tests/test_synthetic_fixtures.py",
+  "backend/migrations/versions/0001_initial_schema.py",
+  ".planning/STATE.md"
+]

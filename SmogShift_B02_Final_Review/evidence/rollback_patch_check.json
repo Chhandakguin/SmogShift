@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "apply",
+    "--reverse",
+    "--check",
+    "D:\\Coding\\SmogShift\\SmogShift_B02_Final_Review\\evidence\\correction.diff"
+  ],
+  "budget_seconds": 30,
+  "duration_seconds": 0.142,
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": ""
+}
