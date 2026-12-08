@@ -11,14 +11,14 @@
 > **BLOCKING CHECKPOINT (Pre-B02):** Approved and closed (teammate briefing PDF accepted).
 
 ### Phase 2: B02 — Backend Core & Database Foundation
-**Status:** Complete (Accepted with carried-forward gates)
+**Status:** Complete (`B02-C` accepted: 170 local / 165 independent tests passed, 46 manifest hashes verified)
 **Depends on:** Phase 1 (`B01`), Pre-B02 special-file checkpoint
-**Goal:** Implement core FastAPI structure and Round 1 SQLite persistence schema (`docs/DATABASE.md`).
+**Goal:** Deliver Round 1 SQLite persistence, validated scheduling inputs, snapshot readiness, import confirmation, six-industry synthetic inputs and organization-scoped data access.
 
 ### Phase 3: B03 — Regulatory, Snapshot & Forecast Ingestion
 **Status:** Pending
 **Depends on:** Phase 2 (`B02`)
-**Goal:** Implement immutable snapshots, regulatory ingestion/review, and environmental scenario generation (`docs/FLOWS.md`).
+**Goal:** Integrate validated snapshots with regulatory ingestion/review and environmental forecast and scenario generation (`docs/FLOWS.md`).
 
 ### Phase 4: B04 — CP-SAT Optimization Engine & Independent Validator
 **Status:** Pending
@@ -30,10 +30,10 @@
 **Depends on:** Phase 4 (`B04`)
 **Goal:** Implement `D106` capped baseline earnings preservation, `BPR`/`WPR`, 7-day work backlog, and monitoring/reoptimization loop.
 
-### Phase 6: B06 — API Layer & Grounded GenAI Copilot
+### Phase 6: B06 — API Layer & Authenticated Authorization
 **Status:** Pending
 **Depends on:** Phase 5 (`B05`)
-**Goal:** Implement approved REST endpoints (`docs/API.md`) and grounded GenAI copilot tool-call boundaries (`docs/SECURITY.md`).
+**Goal:** Implement approved REST endpoints and authenticated organization authorization (`docs/API.md`, `docs/SECURITY.md`).
 
 ### Phase 7: B07 — Frontend UI
 **Status:** Pending (Awaiting Google Stitch Design System Approval)
@@ -48,7 +48,7 @@
 ### Phase 9: B09 — Benchmark Suite & Ablation Execution
 **Status:** Pending
 **Depends on:** Phase 8 (`B08`)
-**Goal:** Execute frozen benchmark protocol (`B1`–`B3`, `AB01`–`AB06`, 7-day simulation) and record evidence (`docs/BENCHMARKS.md`).
+**Goal:** Execute frozen benchmark protocol (`B1`–`B3`, `AB01`–`AB07`, 7-day simulation) and record evidence (`docs/BENCHMARKS.md`).
 
 ### Phase 10: B10 — Final Verification, Documentation & Release Readiness
 **Status:** Pending

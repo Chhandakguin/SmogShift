@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean,
+    Computed,
     DateTime,
     Float,
     ForeignKey,
@@ -414,6 +415,21 @@ class TaskEligibilityDecision(Base):
 class WorkerPayTerm(Base):
     __tablename__ = "worker_pay_terms"
     __table_args__ = (
+        CheckConstraint(
+            "(rate_paise IS NULL OR (typeof(rate_paise) = 'integer' AND rate_paise >= 0)) AND "
+            "(normal_paid_minutes IS NULL OR (typeof(normal_paid_minutes) = 'integer' AND normal_paid_minutes >= "
+            "0)) AND (guaranteed_pay_paise IS NULL OR (typeof(guaranteed_pay_paise) = 'integer' AND "
+            "guaranteed_pay_paise >= 0))",
+            name="ck_term_amounts",
+        ),
+        CheckConstraint(
+            "verification_status <> 'verified' OR (coalesce(length(trim(verification_reference)), 0) > 0 AND "
+            "pay_type IN ('daily','hourly','salaried','piece','other') AND rate_paise IS NOT NULL AND "
+            "guaranteed_pay_paise IS NOT NULL AND normal_paid_minutes > 0 AND normal_paid_minutes IS NOT NULL AND "
+            "coalesce(length(trim(paid_break_policy)), 0) > 0 AND coalesce(length(trim(partial_day_policy)), 0) > "
+            "0)",
+            name="ck_term_verified",
+        ),
         UniqueConstraint("pay_terms_id", "organization_id", name="uq_worker_pay_terms_org"),
         ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_worker_pay_terms_worker_id_org"),
     )
@@ -421,20 +437,34 @@ class WorkerPayTerm(Base):
 
     pay_terms_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+    verification_reference: Mapped[str | None] = mapped_column(String(255), nullable=True)
     pay_type: Mapped[str] = mapped_column(String(32), nullable=False)  # daily/hourly/salaried/piece
-    rate_paise: Mapped[int] = mapped_column(Integer, nullable=False)
-    normal_paid_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=480)
-    guaranteed_pay_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    paid_break_policy: Mapped[str] = mapped_column(String(64), nullable=False, default="included")
-    partial_day_policy: Mapped[str] = mapped_column(String(64), nullable=False, default="pro_rata")
+    rate_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    normal_paid_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    guaranteed_pay_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    paid_break_policy: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    partial_day_policy: Mapped[str | None] = mapped_column(String(64), nullable=True)
     effective_from: Mapped[str] = mapped_column(String(32), nullable=False)
     effective_until: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    verification_status: Mapped[str] = mapped_column(String(32), nullable=False, default="verified")
+    verification_status: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
 
 
 class WageProjectionRecord(Base):
     __tablename__ = "wage_projections"
     __table_args__ = (
+        CheckConstraint(
+            "typeof(expected_pay_paise) = 'integer' AND expected_pay_paise >= 0 AND typeof(owed_pay_paise) = "
+            "'integer' AND owed_pay_paise >= 0 AND typeof(projected_retained_pay_paise) = 'integer' AND "
+            "projected_retained_pay_paise >= 0 AND typeof(potential_income_gap_paise) = 'integer' AND "
+            "potential_income_gap_paise >= 0",
+            name="ck_projection_amounts",
+        ),
+        CheckConstraint(
+            "projected_retained_pay_paise >= owed_pay_paise AND potential_income_gap_paise = max(0, "
+            "expected_pay_paise - projected_retained_pay_paise)",
+            name="ck_projection_h23_d106",
+        ),
+        UniqueConstraint("plan_id", "worker_id", name="uq_projection_plan_worker"),
         UniqueConstraint("wage_proj_id", "organization_id", name="uq_wage_projections_org"),
         ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_wage_projections_plan_id_org"),
         ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_wage_projections_worker_id_org"),
@@ -448,6 +478,9 @@ class WageProjectionRecord(Base):
     owed_pay_paise: Mapped[int] = mapped_column(Integer, nullable=False)
     projected_retained_pay_paise: Mapped[int] = mapped_column(Integer, nullable=False)
     potential_income_gap_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+    # D106 per-worker cap in paise and individual loss in basis points (undefined at zero baseline).
+    capped_baseline_preserved_paise: Mapped[int] = mapped_column(Integer, Computed("min(expected_pay_paise, projected_retained_pay_paise)"))
+    loss_ratio_bps: Mapped[float | None] = mapped_column(Float, Computed("CASE WHEN expected_pay_paise > 0 THEN (10000.0 * potential_income_gap_paise) / expected_pay_paise END"))
     calculation_version: Mapped[str] = mapped_column(String(32), nullable=False, default="d106_v5.0")
     assumptions_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
 
@@ -455,6 +488,11 @@ class WageProjectionRecord(Base):
 class DisruptionLedger(Base):
     __tablename__ = "disruption_ledger"
     __table_args__ = (
+        CheckConstraint(
+            "estimated_income_gap_paise IS NULL OR (typeof(estimated_income_gap_paise) = 'integer' AND "
+            "estimated_income_gap_paise >= 0)",
+            name="ck_ledger_gap",
+        ),
         UniqueConstraint("event_id", "organization_id", name="uq_disruption_ledger_org"),
         ForeignKeyConstraint(["worker_id", "organization_id"], ["workers.worker_id", "workers.organization_id"], name="fk_disruption_ledger_worker_id_org"),
         ForeignKeyConstraint(["task_id", "organization_id"], ["tasks.task_id", "tasks.organization_id"], name="fk_disruption_ledger_task_id_org"),
@@ -471,7 +509,7 @@ class DisruptionLedger(Base):
     regulatory_reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
     alternative_assignment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     actual_lost_work_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    estimated_income_gap_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    estimated_income_gap_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
     event_status: Mapped[str] = mapped_column(String(32), nullable=False, default="projected")
 
 
@@ -592,8 +630,13 @@ class PlanApproval(Base):
 class Snapshot(Base):
     __tablename__ = "snapshots"
     __table_args__ = (
+        CheckConstraint(
+            "validation_status = 'draft' OR (validation_status = 'validated' AND schema_version = 'v5.0' AND "
+            "length(content_sha256) = 64 AND json_valid(canonical_payload_json) AND "
+            "coalesce(json_extract(canonical_payload_json, '$.organization_id') = organization_id, 0))",
+            name="ck_snapshot_status",
+        ),
         UniqueConstraint("snapshot_id", "organization_id", name="uq_snapshots_org"),
-        CheckConstraint("validation_status = 'draft'", name="ck_snapshot_draft_only"),
     )
 
     snapshot_id: Mapped[str] = mapped_column(String(64), primary_key=True)

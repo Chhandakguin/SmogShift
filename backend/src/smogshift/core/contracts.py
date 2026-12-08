@@ -37,9 +37,9 @@ class WageProjection(BaseModel):
     """Individual worker wage projection under D106, H23, H34, and F03 (integer paise)."""
 
     worker_id: str
-    baseline_pay_paise: int = Field(ge=0, description="Expected baseline earnings P_i in paise")
-    projected_pay_paise: int = Field(ge=0, description="Projected earnings A_i in paise")
-    owed_pay_paise: int = Field(ge=0, description="Verified owed pay in paise (H23/H34)")
+    baseline_pay_paise: int = Field(strict=True, ge=0, le=2**63 - 1, description="Expected baseline earnings P_i in paise")
+    projected_pay_paise: int = Field(strict=True, ge=0, le=2**63 - 1, description="Projected earnings A_i in paise")
+    owed_pay_paise: int = Field(strict=True, ge=0, le=2**63 - 1, description="Verified owed pay in paise (H23/H34)")
 
     @model_validator(mode="after")
     def enforce_owed_pay(self) -> "WageProjection":

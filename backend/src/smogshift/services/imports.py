@@ -2,6 +2,8 @@
 
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
+from difflib import SequenceMatcher
+import re
 import hashlib
 import json
 
@@ -31,9 +33,32 @@ def load_tabular_file(file_path: Path) -> pd.DataFrame:
     raise ValueError(f"Unsupported import format: {suffix}")
 
 
-def propose_column_mapping(columns: list[str]) -> dict[str, str]:
-    """Propose deterministic column mapping from known aliases."""
-    return {col: COLUMN_ALIASES.get(col.strip().lower(), col.strip()) for col in columns}
+def propose_column_mapping(columns: list[str], *, kind: str | None = None) -> dict[str, str]:
+    """Prefer exact aliases; leave uncertain fuzzy matches for explicit manual mapping."""
+    vocabulary = {key: key for key in REQUIRED_TASK_COLUMNS | REQUIRED_WORKER_COLUMNS}
+    vocabulary.update(COLUMN_ALIASES)
+    if kind is not None:
+        if kind not in {"task", "worker"}:
+            raise ValueError("Unknown import kind")
+        targets = REQUIRED_WORKER_COLUMNS if kind == "worker" else REQUIRED_TASK_COLUMNS
+        if kind == "task":
+            vocabulary.update(id="task_id", name="task_name")
+        vocabulary = {key: target for key, target in vocabulary.items() if target in targets}
+    proposals = {}
+    for col in columns:
+        normalized = re.sub(r"[^a-z0-9]+", "_", col.strip().lower()).strip("_")
+        if normalized in vocabulary:
+            proposals[col] = vocabulary[normalized]
+            continue
+        scores = {}
+        for alias, target in vocabulary.items():
+            similarity = SequenceMatcher(None, normalized, alias, autojunk=False).ratio()
+            scores[target] = max(scores.get(target, 0), similarity)
+        ranked = sorted(scores, key=lambda target: (-scores[target], target))
+        first, second = ranked[:2]
+        # Suggest a unique near match only. A reviewer may explicitly edit any proposal.
+        proposals[col] = first if scores[first] >= 0.82 and scores[first] - scores[second] >= 0.08 else col.strip()
+    return proposals
 
 
 def mapping_review_token(columns: list[str], mapping: dict[str, str]) -> str:

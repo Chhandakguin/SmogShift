@@ -27,7 +27,11 @@ def populated_db(tmp_path_factory):
             for org in ("A", "B"):
                 row = {}
                 for col in table.columns:
-                    if col.foreign_keys:
+                    if col.computed is not None:
+                        continue
+                    if col.name == "potential_income_gap_paise":
+                        row[col.name] = 0
+                    elif col.foreign_keys:
                         fk = next(iter(col.foreign_keys))
                         row[col.name] = rows[(fk.column.table.name, org)][fk.column.name]
                     elif col.name == "organization_id":
