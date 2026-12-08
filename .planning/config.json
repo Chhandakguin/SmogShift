@@ -1,0 +1,17 @@
+{
+  "mode": "interactive",
+  "commit_docs": false,
+  "parallelization": {
+    "enabled": true,
+    "max_concurrent_implementation_agents": 3,
+    "independent_verifier": 1,
+    "exclusive_file_ownership": true
+  },
+  "workflow": {
+    "research": false,
+    "plan_check": true,
+    "verifier": true,
+    "nyquist_validation": true,
+    "ai_integration_phase": true
+  }
+}

@@ -1,0 +1,43 @@
+docs:
+  - path: docs/SmogShift_Cumulative_Design_Record_V5.0.md
+    type: SPEC
+    precedence: 0
+  - path: docs/PRD.md
+    type: PRD
+    precedence: 1
+  - path: docs/ARCHITECTURE.md
+    type: SPEC
+    precedence: 1
+  - path: docs/API.md
+    type: SPEC
+    precedence: 1
+  - path: docs/FLOWS.md
+    type: SPEC
+    precedence: 1
+  - path: docs/DATABASE.md
+    type: SPEC
+    precedence: 1
+  - path: docs/OPTIMIZATION.md
+    type: SPEC
+    precedence: 1
+  - path: docs/CONSTRAINTS.md
+    type: SPEC
+    precedence: 1
+  - path: docs/BENCHMARKS.md
+    type: SPEC
+    precedence: 1
+  - path: docs/SECURITY.md
+    type: SPEC
+    precedence: 1
+  - path: docs/TESTING.md
+    type: SPEC
+    precedence: 1
+  - path: docs/DESIGN_SYSTEM.md
+    type: DOC
+    precedence: 1
+  - path: docs/CODE_STYLE.md
+    type: DOC
+    precedence: 1
+  - path: docs/DECISIONS.md
+    type: ADR
+    precedence: 1
