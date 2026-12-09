@@ -21,7 +21,7 @@
 **Goal:** Integrate validated snapshots with regulatory ingestion/review and environmental forecast and scenario generation (`docs/FLOWS.md`).
 
 ### Phase 4: B04 — CP-SAT Optimization Engine & Independent Validator
-**Status:** Pending
+**Status:** Complete (Accepted for simulation-based development; operational release gates preserved)
 **Depends on:** Phase 3 (`B03`)
 **Goal:** Implement deterministic/robust CP-SAT models, `H01–H36`/`F01–F03`/`S01–S05`/`V01`, and independent candidate validation (`docs/OPTIMIZATION.md`, `docs/CONSTRAINTS.md`).
 

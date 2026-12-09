@@ -71,8 +71,8 @@ CP-SAT requires integer coefficients. Given concentration $C$ (µg/m³) and dura
 - **Robust CP-SAT (Mandatory for Round 1):** Optimizes a **single shared schedule** ($x_{i,j,t}, p_{i,k,t}, q_{i,z,t}$) across all scenarios $s \in S$ simultaneously (no scenario-specific clairvoyant/hindsight schedules).
 - **Constraint & Objective Separation:**
   - **Hard Constraints (Mandatory Feasibility Gates):** All active `H01–H36` (`H27` superseded; `H36` proposed refinement) are enforced identically across Greedy, Deterministic, and Robust models.
-  - **Fairness Objectives:** `F01` (daily individual max exposure), `F02` (cumulative 7-day exposure), and `F03` (worst individual income-loss ratio, superseding `H27`).
-  - **Soft / Operational Objectives:** `S01–S05` (livelihood preservation, task priority, stability, incremental cost, workload balance).
+  - **Fairness Objectives:** `F02` (daily individual max exposure), `F01` (cumulative 7-day exposure), and `F03` (worst individual income-loss ratio, superseding `H27`).
+  - **Soft / Operational Objectives:** `S01–S05` (priority task completion, preferred times, schedule stability, authorized overtime, avoidable interruptions).
   - **Validation & Reporting Requirements:** `V01` (scenario relevance, exact duplicates, and pointwise dominance) is enforced at validation/reporting, not as a solver feasibility gate.
 
 ---
@@ -111,7 +111,7 @@ where $U(x)$ is legitimate paid-work coverage and $T(x)$ is priority-weighted ta
 
 - **Sampled Approximate Pareto Frontier:** Filter independently validated, comparable candidates across all declared objectives (not just 2D projections). Return ~3 distinct plans (low exposure, balanced, high livelihood/coverage) or fewer if duplicates/infeasible.
 - **Recommendation & No-Recommendation Policy:** Reject arbitrary weighted health-money scores and automatic knee-point selection (a frontier knee point alone is not safety clearance). Apply verified external policy floors (capped earnings, genuine work, critical task coverage), prefer lower worst-case exposure, and exclude prohibited plans (without override). Where evidence is insufficient (e.g., unknown pay terms, unverified regulatory status, or no valid candidate), report conditional analysis or **no recommendation**.
-- **Pending Approval (Implementation Details):** Exact adaptive target-search step parameters, tie-breaking rules, and cost-preference weights remain implementation design details pending human approval.
+- **Wave 1 implementation decisions:** A versioned SolverPolicy supplies explicit discovery floors and missing/disabled/authorized applicability. Bounded jointly feasible anchor and intermediate tuple checks preserve livelihood and exposure anchors. Cost-preference weights and automatic recommendations require separate approval.
 - **Solver Status Interpretation:**
   - `OPTIMAL`: Feasible and proven optimal for encoded model; freeze proven bound.
   - `FEASIBLE`: Valid incumbent; preserve with no-worsening constraint and disclose no global lexicographic proof.

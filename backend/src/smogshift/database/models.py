@@ -674,7 +674,8 @@ class SolverStageResult(Base):
         UniqueConstraint("stage_result_id", "organization_id", name="uq_solver_stage_results_org"),
         ForeignKeyConstraint(["plan_id", "organization_id"], ["candidate_plans.plan_id", "candidate_plans.organization_id"], name="fk_solver_stage_results_plan_id_org"),
         CheckConstraint("stage_index >= 0 AND elapsed_ms >= 0", name="ck_stage_nonnegative"),
-        CheckConstraint("solver_status IN ('OPTIMAL','FEASIBLE','INFEASIBLE','UNKNOWN','MODEL_INVALID')", name="ck_stage_status"),
+        CheckConstraint("solver_status IN ('OPTIMAL','FEASIBLE','INFEASIBLE','UNKNOWN','MODEL_INVALID','SKIPPED')", name="ck_stage_status"),
+        CheckConstraint("direction IS NULL OR direction IN ('min','max')", name="ck_stage_direction"),
     )
     organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False, index=True)
 
@@ -683,8 +684,30 @@ class SolverStageResult(Base):
     stage_index: Mapped[int] = mapped_column(Integer, nullable=False)
     solver_status: Mapped[str] = mapped_column(String(32), nullable=False)
     objective_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    proven_bound: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    proven_bound: Mapped[float | None] = mapped_column(Float, nullable=True)
     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    # NULL means historical metadata was not captured; never infer a stage name or proof.
+    stage_name: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    direction: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    elapsed_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class SolverRunBinding(Base):
+    __tablename__ = "solver_run_bindings"
+    __table_args__ = (
+        ForeignKeyConstraint(["run_id", "organization_id"], ["optimization_runs.run_id", "optimization_runs.organization_id"], name="fk_solver_binding_run_org"),
+        CheckConstraint("json_valid(request_json) AND json_valid(source_json) AND json_valid(evidence_json)", name="ck_solver_binding_json"),
+    )
+    run_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    ortools_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_json: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_json: Mapped[str] = mapped_column(Text, nullable=False)
+    persisted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
 
 
 @event.listens_for(Snapshot, "before_update")
@@ -731,6 +754,6 @@ class OperationalBinding(Base):
     source_version: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
-for immutable_model in (RegulatoryReview, RegulatoryChange, OperationalBinding):
+for immutable_model in (RegulatoryReview, RegulatoryChange, OperationalBinding, SolverRunBinding):
     event.listen(immutable_model, "before_update", _prevent_snapshot_update)
     event.listen(immutable_model, "before_delete", _prevent_snapshot_delete)

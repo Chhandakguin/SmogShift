@@ -34,3 +34,14 @@ Implementation paths above are relative to `backend/src/smogshift` except Alembi
 | 9-entity persistence, migration `0003` & DB-derived operational readiness | `services/b03_persistence.py`, `services/operational.py`, `services/snapshots.py`, Alembic `0003` | `test_b03_integration.py`, `test_b03_consumption.py` (190 tests independently passed, 66 manifest hashes verified) |
 
 **Preserved Operational Release Gates:** Authenticated review (`B06`), regulatory supersession reconciliation, authoritative input consistency, and source freshness.
+
+
+## B04 acceptance trace
+
+| Requirement | Implementation | Targeted evidence |
+| --- | --- | --- |
+| Sparse CP-SAT model, `H01–H36` (`H27` superseded, `H36` proposed), `D106` & `F01–F03` | `solver/contracts.py`, `solver/cpsat_model.py`, `solver/scheduling.py`, `solver/accounting.py`, `solver/preflight.py` | `test_solver_core.py`, `test_solver_hierarchy.py` (88 mathematical tests passed) |
+| Independent validator, `B1` greedy comparator & `V01`/Pareto filtering | `solver/validator.py`, `solver/greedy.py`, `solver/pareto.py` | `test_independent_validator.py`, `test_solver_greedy_pareto.py` (included in 88 tests) |
+| Solver persistence, migration `0004` & delivery boundary | `solver/persistence.py`, Alembic `0004` | `test_b04_integration.py`, persistence suite (26 persistence cases passed, `0004` parity verified) |
+
+**Preserved Operational Release Gates:** Authenticated review (`B06`), regulatory supersession reconciliation, authoritative input consistency, and source freshness (`B05–B09`).
