@@ -13,6 +13,9 @@ def authorized(feature, label, *, mandatory=False):
 
 def check_request(request):
     inputs, policy = request.materialize()
+    from .execution import check_prefix
+    prefix = check_prefix(request,request.execution_prefix) if request.execution_prefix else None
+    cut = prefix.current_slot if prefix else 0
     if request.seed > 2**31-1:
         raise ValueError("CP-SAT random seed must fit signed 32-bit range")
     # B03 operational readiness and B06 authority cannot be replaced by a solver flag.
@@ -54,13 +57,39 @@ def check_request(request):
         begin, end = time.fromisoformat(worker.available_from), time.fromisoformat(worker.available_until)
         for t, present in enumerate(duty.attendance):
             minute = first_minute + t * 30
-            if present and not begin.hour*60+begin.minute <= minute < end.hour*60+end.minute:
+            if t >= cut and present and not begin.hour*60+begin.minute <= minute < end.hour*60+end.minute:
                 raise ValueError("Attendance exceeds worker availability")
-        if pay.formula != "hourly_verified_floor":
+        expected = {"hourly":"hourly_verified_floor","daily":"daily","salaried":"salaried","piece":"piece"}
+        if pay.formula != expected.get(worker.pay_type):
             raise ValueError(f"Unsupported financial formula: {pay.formula}")
-        if worker.pay_type != "hourly" or any(v is None for v in
-                (worker.hourly_rate_paise, worker.baseline_pay_paise, worker.guaranteed_pay_paise)):
-            raise ValueError("Verified hourly terms, baseline and owed floor required")
+        optional_terms = {"daily_entitlement_paise":"daily", "salaried_attributable_paise":"salaried",
+                          "piece_rate_paise":"piece", "verified_piece_units":"piece",
+                          "projected_piece_units_per_task_slot":"piece"}
+        if any(getattr(pay,key) is not None and kind!=worker.pay_type for key,kind in optional_terms.items()):
+            raise ValueError("Conflicting financial terms cannot be silently ignored")
+        if any(v is None for v in (worker.baseline_pay_paise,worker.guaranteed_pay_paise)) or not worker.pay_terms_reference:
+            raise ValueError("Verified terms, baseline and owed floor required")
+        if worker.pay_type == "hourly":
+            if worker.hourly_rate_paise is None:
+                raise ValueError("Verified hourly rate required")
+            maximum_pay = (worker.hourly_rate_paise*inputs.slot_count+1)//2
+        elif worker.pay_type == "daily":
+            if pay.daily_entitlement_paise is None:
+                raise ValueError("Explicit daily entitlement required")
+            maximum_pay = pay.daily_entitlement_paise
+        elif worker.pay_type == "salaried":
+            if pay.salaried_attributable_paise is None:
+                raise ValueError("Explicit attributable salaried amount required")
+            maximum_pay = pay.salaried_attributable_paise
+        else:
+            if (pay.piece_rate_paise is None or pay.verified_piece_units is None
+                    or pay.projected_piece_units_per_task_slot is None
+                    or set(pay.projected_piece_units_per_task_slot)!=set(tasks)
+                    or pay.piece_rate_paise!=worker.rate_paise):
+                raise ValueError("Explicit verified piece rate/output rules required for every task")
+            if prefix is None and pay.verified_piece_units:
+                raise ValueError("Realized piece output requires execution prefix")
+            maximum_pay = pay.piece_rate_paise*sum(pay.projected_piece_units_per_task_slot.values())*inputs.slot_count
         if "off_duty" in pay.payable_states or "on_task" not in pay.payable_states:
             raise ValueError("Payable productive work required; off-duty guarantee is accounted separately")
         if pay.additive_allowance_paise and not pay.allowance_evidence.strip():
@@ -78,8 +107,9 @@ def check_request(request):
             overtime = item.overtime.value
             if overtime.regular_work_slots > overtime.maximum_work_slots or overtime.maximum_work_slots*30 > worker.maximum_work_minutes:
                 raise ValueError("Overtime authorization cannot override maximum working time")
-        financial_bound += max(worker.guaranteed_pay_paise,
-                               (worker.hourly_rate_paise*inputs.slot_count+1)//2) + pay.additive_allowance_paise
+        historical = next((w for w in prefix.workers if w.worker_id==wid),None) if prefix else None
+        realized = historical.realized_productive_pay_paise+historical.applied_guarantee_paise if historical else 0
+        financial_bound += max(worker.guaranteed_pay_paise,maximum_pay+realized) + max(pay.additive_allowance_paise,historical.applied_allowance_paise if historical else 0)
     for tid, task in tasks.items():
         item = tp[tid]
         authorized(item.team_skills, f"H11 {tid}", mandatory=True)
@@ -94,7 +124,7 @@ def check_request(request):
             raise ValueError("Scenario eligibility must cover every scenario and slot")
         if not task.splittable and segments != 1:
             raise ValueError("H09 non-splittable task must have one segment")
-        if "review" in task.eligibility:
+        if "review" in task.eligibility[cut:]:
             raise ValueError("H02 unresolved regulatory eligibility")
         if item.backlog.mode == "authorized" and not item.backlog.value.demand_id.strip():
             raise ValueError("H36 demand identity required")
@@ -113,7 +143,7 @@ def check_request(request):
         if wid not in workers or tid not in tasks or not 0 <= t < inputs.slot_count:
             raise ValueError("Invalid locked assignment")
     maximum = max(v for s in inputs.scenarios for values in s.pm25_tenths_ug_m3.values() for v in values)
-    exposure_bound = maximum * 30 * inputs.slot_count * len(workers)
+    exposure_bound = maximum * 30 * inputs.slot_count * len(workers) + (sum(s.realized_exposure_scaled for w in prefix.workers for s in w.slots) if prefix else 0)
     # CP-SAT sums/products require headroom for bound propagation and F03 cross-products.
     if max(financial_bound*10000, exposure_bound+history_bound,
            sum(t.priority for t in inputs.tasks), sum(w.baseline_pay_paise for w in inputs.workers)*10000) > MAX_INT//4:

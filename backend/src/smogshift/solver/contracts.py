@@ -48,6 +48,67 @@ class PayPolicy(Contract):
     rounding: Literal["floor", "ceiling", "half_up", "exact"]
     additive_allowance_paise: Nonnegative
     allowance_evidence: str
+    daily_entitlement_paise: Nonnegative | None = None
+    salaried_attributable_paise: Nonnegative | None = None
+    piece_rate_paise: Nonnegative | None = None
+    verified_piece_units: Nonnegative | None = None
+    projected_piece_units_per_task_slot: dict[str, Nonnegative] | None = None
+
+
+class ExecutionPrefixSlot(Contract):
+    """Realized single-slot execution record with travel-end location (IMP-021)."""
+
+    slot: Nonnegative
+    state: State
+    zone_id: str | None
+    travel_end_zone_id: str | None = None
+    task_id: str | None = None
+    realized_exposure_scaled: Nonnegative
+    roles: tuple[str, ...] = ()
+
+
+class WorkerExecutionPrefix(Contract):
+    """Per-worker historical prefix with boundary state and decomposed realized earnings (IMP-021)."""
+
+    worker_id: str
+    boundary_zone_id: str
+    accumulated_work_slots: Nonnegative
+    accumulated_rest_slots: Nonnegative
+    realized_productive_pay_paise: Nonnegative
+    applied_guarantee_paise: Nonnegative
+    applied_allowance_paise: Nonnegative
+    slots: tuple[ExecutionPrefixSlot, ...]
+    # Historical classifications are evidence, never reconstructed under new duty policies.
+    worked_slots: tuple[int, ...]
+    outdoor_work_slots: tuple[int, ...]
+    rest_reset_slots: tuple[int, ...]
+
+
+class ExecutionPrefixContract(Contract):
+    """Versioned execution-prefix companion contract bound to verified evidence and request fingerprint (IMP-021)."""
+
+    version: Literal["execution-prefix-v1"] = "execution-prefix-v1"
+    organization_id: str
+    horizon_start: str
+    executed_date: str
+    current_slot: Annotated[int, Field(ge=0, le=48)]
+    request_fingerprint: str
+    execution_evidence_id: str
+    remaining_demand_slots: dict[str, Nonnegative]
+    workers: tuple[WorkerExecutionPrefix, ...]
+
+    @model_validator(mode="after")
+    def verify_completeness(self):
+        if not self.execution_evidence_id.strip():
+            raise ValueError("execution_evidence_id is required for ExecutionPrefixContract.")
+        for w in self.workers:
+            seen = {s.slot for s in w.slots}
+            expected = set(range(self.current_slot))
+            if seen != expected or len(w.slots) != len(expected):
+                raise ValueError(
+                    f"Incomplete execution prefix for worker {w.worker_id}: got {sorted(seen)}, expected {sorted(expected)}."
+                )
+        return self
 
 
 class OvertimePolicy(Contract):
@@ -126,6 +187,7 @@ class SolveRequest(Contract):
     seed: Nonnegative
     budget: Budget = Budget()
     max_targets: Annotated[int, Field(ge=1, le=12)] = 3
+    execution_prefix_json: str | None = None
 
     @classmethod
     def bind(cls, inputs: OptimizationInput, policy: SolverPolicy, **settings):
@@ -133,9 +195,32 @@ class SolveRequest(Contract):
                    policy_json=json.dumps(policy.model_dump(mode="json"), sort_keys=True, separators=(",", ":")),
                    **settings)
 
+    def with_execution_prefix(self, prefix: ExecutionPrefixContract):
+        from .execution import check_prefix
+        prefix = ExecutionPrefixContract.model_validate_json(prefix.model_dump_json())
+        check_prefix(self, prefix)
+        data = prefix.model_dump(mode="json")
+        data["workers"].sort(key=lambda worker:worker["worker_id"])
+        for worker in data["workers"]:
+            worker["slots"].sort(key=lambda row:row["slot"])
+            for field in ("worked_slots","outdoor_work_slots","rest_reset_slots"):
+                worker[field].sort()
+        return self.model_copy(update={"execution_prefix_json":json.dumps(data,sort_keys=True,separators=(",",":"))})
+
+    @property
+    def execution_prefix(self):
+        return ExecutionPrefixContract.model_validate_json(self.execution_prefix_json) if self.execution_prefix_json else None
+
+    @property
+    def base_fingerprint(self):
+        return self.model_copy(update={"execution_prefix_json":None}).fingerprint
+
     @property
     def fingerprint(self):
-        payload = dict(request=self.model_dump(mode="json"), engine_version="b04-wave1-v1",
+        data = self.model_dump(mode="json")
+        if self.execution_prefix_json is None:
+            data.pop("execution_prefix_json")
+        payload = dict(request=data, engine_version="b04-wave1-v1",
                        ortools_version=ortools.__version__)
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 

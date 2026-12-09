@@ -11,7 +11,7 @@ from smogshift.solver.scheduling import build_scheduling, STATES
 
 def build_model(request, target=None, *, deadline=None):
     inputs, policy = check_request(request)
-    model = build_scheduling(inputs, policy, deadline)
+    model = build_scheduling(inputs, policy, deadline, prefix=request.execution_prefix)
     add_accounting(model,request.mode)
     if target is not None:
         model.cp.add(model.objectives["B"] >= target.b_paise)

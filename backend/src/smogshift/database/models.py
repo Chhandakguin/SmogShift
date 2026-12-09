@@ -203,6 +203,8 @@ class Task(Base):
     alternative_paid_work: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     hazard_tags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    scheduled_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    original_demand_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class TaskSkillRequirement(Base):
@@ -268,7 +270,7 @@ class ForecastSnapshot(Base):
     returned_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     returned_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
-    model_run_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    model_run_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
     native_resolution_km: Mapped[float] = mapped_column(Float, nullable=False)
     native_interval_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     response_interval_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -510,6 +512,9 @@ class DisruptionLedger(Base):
     alternative_assignment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     actual_lost_work_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     estimated_income_gap_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    realized_income_gap_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    confirmed_evidence_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    resolved_evidence_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
     event_status: Mapped[str] = mapped_column(String(32), nullable=False, default="projected")
 
 
@@ -757,3 +762,142 @@ class OperationalBinding(Base):
 for immutable_model in (RegulatoryReview, RegulatoryChange, OperationalBinding, SolverRunBinding):
     event.listen(immutable_model, "before_update", _prevent_snapshot_update)
     event.listen(immutable_model, "before_delete", _prevent_snapshot_delete)
+
+
+class TaskExecution(Base):
+    """Verified execution record required before consuming backlog demand (0005)."""
+
+    __tablename__ = "task_executions"
+    __table_args__ = (
+        ForeignKeyConstraint(["task_id","organization_id"],["tasks.task_id","tasks.organization_id"],name="fk_task_exec_task_org"),
+        ForeignKeyConstraint(["worker_id","organization_id"],["workers.worker_id","workers.organization_id"],name="fk_task_exec_worker_org"),
+        ForeignKeyConstraint(["plan_id","organization_id"],["candidate_plans.plan_id","candidate_plans.organization_id"],name="fk_task_exec_plan_org"),
+    )
+
+    execution_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.task_id", ondelete="CASCADE"), index=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[str | None] = mapped_column(ForeignKey("candidate_plans.plan_id"), nullable=True)
+    executed_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    executed_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
+
+
+class WorkerSlotExecution(Base):
+    """Realized worker-slot execution history for future-only reoptimization (0005)."""
+
+    __tablename__ = "worker_slot_executions"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "worker_id", "executed_date", "slot_index", name="uq_exec_worker_date_slot"),
+        ForeignKeyConstraint(["worker_id","organization_id"],["workers.worker_id","workers.organization_id"],name="fk_slot_exec_worker_org"),
+        ForeignKeyConstraint(["task_id","organization_id"],["tasks.task_id","tasks.organization_id"],name="fk_slot_exec_task_org"),
+        ForeignKeyConstraint(["plan_id","organization_id"],["candidate_plans.plan_id","candidate_plans.organization_id"],name="fk_slot_exec_plan_org"),
+        ForeignKeyConstraint(["location_zone_id","organization_id"],["work_zones.zone_id","work_zones.organization_id"],name="fk_slot_exec_zone_org"),
+    )
+
+    slot_exec_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("workers.worker_id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[str | None] = mapped_column(ForeignKey("candidate_plans.plan_id"), nullable=True)
+    executed_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    slot_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    activity_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    location_zone_id: Mapped[str | None] = mapped_column(ForeignKey("work_zones.zone_id"), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(ForeignKey("tasks.task_id"), nullable=True)
+    realized_exposure_scaled: Mapped[int] = mapped_column(Integer, nullable=False)
+    earned_pay_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
+
+
+class MonitoringJob(Base):
+    """Durable monitoring job queue for org-scoped deduplication and recovery (0005)."""
+
+    __tablename__ = "monitoring_jobs"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "event_id", name="uq_monitor_org_event"),
+        CheckConstraint("source_event_id IS NULL OR source_event_id=event_id",name="ck_monitor_event_binding"),
+        ForeignKeyConstraint(["source_event_id","organization_id"],["monitoring_sources.event_id","monitoring_sources.organization_id"],name="fk_monitor_source_org"),
+        ForeignKeyConstraint(["result_run_id","organization_id"],["optimization_runs.run_id","optimization_runs.organization_id"],name="fk_monitor_result_org"),
+    )
+    source_event_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_token: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    result_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id", ondelete="CASCADE"), index=True)
+    event_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
+    queued_follow_up_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
+
+
+class ExecutionReview(Base):
+    __tablename__ = "execution_reviews"
+    __table_args__ = (
+        UniqueConstraint("evidence_id","organization_id",name="uq_execution_review_org"),
+        CheckConstraint("json_valid(request_json) AND json_valid(prefix_json) AND json_valid(records_json)",name="ck_execution_review_json"),
+    )
+    evidence_id: Mapped[str] = mapped_column(String(64),primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"),nullable=False)
+    request_json: Mapped[str] = mapped_column(Text,nullable=False)
+    prefix_json: Mapped[str] = mapped_column(Text,nullable=False)
+    records_json: Mapped[str] = mapped_column(Text,nullable=False)
+    reviewer_id: Mapped[str] = mapped_column(String(128),nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(Text,nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),nullable=False)
+
+
+class InterventionAuthorization(Base):
+    __tablename__ = "intervention_authorizations"
+    __table_args__ = (
+        ForeignKeyConstraint(["worker_id","organization_id"],["workers.worker_id","workers.organization_id"],name="fk_intervention_worker_org"),
+        ForeignKeyConstraint(["task_id","organization_id"],["tasks.task_id","tasks.organization_id"],name="fk_intervention_task_org"),
+        CheckConstraint("kind IN ('suspension_floor','suspension_additive','backlog_release')",name="ck_intervention_kind"),
+        CheckConstraint("(kind='backlog_release' AND task_id IS NOT NULL AND worker_id IS NULL AND amount_paise IS NULL) OR (kind!='backlog_release' AND worker_id IS NOT NULL AND task_id IS NULL AND typeof(amount_paise)='integer' AND amount_paise>=0)",name="ck_intervention_scope"),
+    )
+    authorization_id: Mapped[str] = mapped_column(String(64),primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"),nullable=False)
+    worker_id: Mapped[str | None] = mapped_column(String(64),nullable=True)
+    task_id: Mapped[str | None] = mapped_column(String(64),nullable=True)
+    kind: Mapped[str] = mapped_column(String(32),nullable=False)
+    amount_paise: Mapped[int | None] = mapped_column(Integer,nullable=True)
+    valid_from: Mapped[str] = mapped_column(String(32),nullable=False)
+    valid_until: Mapped[str] = mapped_column(String(32),nullable=False)
+    reviewer_id: Mapped[str] = mapped_column(String(128),nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(Text,nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),nullable=False)
+
+
+class MonitoringSource(Base):
+    __tablename__ = "monitoring_sources"
+    __table_args__ = (
+        ForeignKeyConstraint(["run_id","organization_id"],["optimization_runs.run_id","optimization_runs.organization_id"],name="fk_monitor_source_run_org"),
+        ForeignKeyConstraint(["execution_evidence_id","organization_id"],["execution_reviews.evidence_id","execution_reviews.organization_id"],name="fk_monitor_execution_org"),
+        CheckConstraint("json_valid(request_json) AND json_valid(target_json) AND json_valid(source_json)",name="ck_monitor_source_json"),
+    )
+    event_id: Mapped[str] = mapped_column(String(64),primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"),primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(64),nullable=False)
+    execution_evidence_id: Mapped[str | None] = mapped_column(String(64),nullable=True)
+    forecast_id: Mapped[str] = mapped_column(ForeignKey("forecast_snapshots.forecast_id"),nullable=False)
+    document_id: Mapped[str] = mapped_column(ForeignKey("regulatory_documents.document_id"),nullable=False)
+    request_json: Mapped[str] = mapped_column(Text,nullable=False)
+    target_json: Mapped[str] = mapped_column(Text,nullable=False)
+    source_json: Mapped[str] = mapped_column(Text,nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=_utc_now)
+
+
+from sqlalchemy import Index, text as sql_text
+Index("uq_monitor_running_org",MonitoringJob.organization_id,unique=True,
+      sqlite_where=sql_text("status='running' AND lease_token IS NOT NULL"))
+for immutable_model in (ExecutionReview,InterventionAuthorization,MonitoringSource):
+    event.listen(immutable_model,"before_update",_prevent_snapshot_update)
+    event.listen(immutable_model,"before_delete",_prevent_snapshot_delete)

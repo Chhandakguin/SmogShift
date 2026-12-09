@@ -45,3 +45,14 @@ Implementation paths above are relative to `backend/src/smogshift` except Alembi
 | Solver persistence, migration `0004` & delivery boundary | `solver/persistence.py`, Alembic `0004` | `test_b04_integration.py`, persistence suite (26 persistence cases passed, `0004` parity verified) |
 
 **Preserved Operational Release Gates:** Authenticated review (`B06`), regulatory supersession reconciliation, authoritative input consistency, and source freshness (`B05–B09`).
+
+
+## B05 conditional acceptance trace (Simulation & Clean-Install Development)
+
+| Requirement | Implementation | Status / Targeted evidence |
+| --- | --- | --- |
+| `IMP-019–021` execution-prefix math & non-hourly policies | `solver/contracts.py`, `solver/execution.py`, `solver/accounting.py`, `solver/cpsat_model.py`, `solver/validator.py` | **PASS** (`124` mathematical tests; preserved unchanged) |
+| Migrations `0005` & `0006` (composite org FKs, `ExecutionReview`, `InterventionAuthorization`, `MonitoringSource`, fenced leases, nullable `model_run_at`) | `migrations/versions/0005_b05_execution_monitoring.py`, `0006_b05_reviewed_evidence.py`, `database/models.py` | **PASS** (`compare_metadata() == []` on fresh & populated upgrades; `0001–0004` unchanged) |
+| `IMP-022` & `R01–R06` (legacy isolation, reviewed eligibility/zones, regional quantization, lease contention, source-bound invalidation, nonnegative entitlements) | `services/execution_evidence.py`, `services/intervention_evidence.py`, `services/monitor_runtime.py`, `services/monitoring.py`, `services/interventions.py`, `services/backlog.py`, `services/wageshield.py`, `monitor/main.py` | **PASS** (`23` `test_b05_imp022.py` + `70` existing B05 tests = `93 passed`; `179` affected B02/B04 regression tests passed) |
+
+**Residual Limitation:** Legacy pre-`0006` unbound `monitoring_jobs` (`source_event_id IS NULL`) are isolated (`legacy_unbound_isolated`) and valid source-bound follow-ups are promoted; legacy rows without a `MonitoringSource` cannot invent event-source bindings. **Operational Release Gates Preserved:** `B06` authenticated RBAC, human operational approval, regulatory supersession reconciliation, authoritative input consistency, and source freshness.

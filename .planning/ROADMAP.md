@@ -26,7 +26,7 @@
 **Goal:** Implement deterministic/robust CP-SAT models, `H01–H36`/`F01–F03`/`S01–S05`/`V01`, and independent candidate validation (`docs/OPTIMIZATION.md`, `docs/CONSTRAINTS.md`).
 
 ### Phase 5: B05 — WageShield, Backlog & Monitoring Loop
-**Status:** Pending
+**Status:** Conditionally Accepted (Simulation & clean-install development; `IMP-021`/`IMP-022` & `R01–R06` verified; operational release gates preserved)
 **Depends on:** Phase 4 (`B04`)
 **Goal:** Implement `D106` capped baseline earnings preservation, `BPR`/`WPR`, 7-day work backlog, and monitoring/reoptimization loop.
 

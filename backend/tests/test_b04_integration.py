@@ -353,6 +353,7 @@ def test_cached_source_cannot_hide_external_change(context):
 
 
 def test_0004_preserves_populated_0003_and_metadata(tmp_path):
+    from sqlalchemy import MetaData, insert
     from smogshift.database.models import Base
     from alembic.migration import MigrationContext
     from alembic.autogenerate import compare_metadata
@@ -362,24 +363,47 @@ def test_0004_preserves_populated_0003_and_metadata(tmp_path):
     cfg.set_main_option("sqlalchemy.url",f"sqlite:///{db}")
     command.upgrade(cfg,"0003")
     engine=create_sqlite_engine(f"sqlite:///{db}")
-    factory=create_session_factory(engine)
+    reflected=MetaData()
+    reflected.reflect(bind=engine)
+    t_map=reflected.tables
     d,p=fixture()
-    with factory() as s:
-        _seed_b04_db(s,d,datetime.now(timezone.utc))
-        s.add(OptimizationRun(run_id="old",organization_id=d["organization_id"],planning_start="old-start",
-            planning_end="old-end",forecast_snapshot_id="F1",scenario_set_id="SS1",regulatory_snapshot_id="old-reg",
-            input_snapshot_hash="old-hash",solver_version="legacy"))
-        s.flush()
-        s.add(CandidatePlan(plan_id="old-plan",organization_id=d["organization_id"],run_id="old",
-            target_b_paise=0,target_u_slots=1,target_t_score=1,total_exposure_base=100,total_exposure_worst=200,
-            maximum_worker_exposure=150,projected_retained_pay=200,priority_weighted_completion=1,
-            solver_status="FEASIBLE"))
-        s.flush()
-        s.execute(text("INSERT INTO solver_stage_results (stage_result_id,organization_id,plan_id,stage_index,solver_status,objective_value,proven_bound,elapsed_ms) VALUES ('old-stage',:org,'old-plan',0,'FEASIBLE',200,100,125)"),{"org":d["organization_id"]})
-        s.add(WageProjectionRecord(wage_proj_id="old-wage",organization_id=d["organization_id"],plan_id="old-plan",
-            worker_id=d["workers"][0]["worker_id"],expected_pay_paise=200,owed_pay_paise=300,
-            projected_retained_pay_paise=350,potential_income_gap_paise=0))
-        s.commit()
+    now=datetime.now(timezone.utc)
+    org=d["organization_id"]
+    site=d["site_id"]
+    def _ins(tbl_name, **vals):
+        ref_tbl = t_map[tbl_name]
+        orm_tbl = Base.metadata.tables[tbl_name]
+        row = {}
+        for col in ref_tbl.columns:
+            if col.name in vals:
+                row[col.name] = vals[col.name]
+            elif col.name in orm_tbl.columns and orm_tbl.columns[col.name].default is not None:
+                arg = orm_tbl.columns[col.name].default.arg
+                row[col.name] = arg(None) if callable(arg) else arg
+        conn.execute(insert(ref_tbl).values(**row))
+
+    with engine.begin() as conn:
+        _ins("industry_profiles", industry_id=d["industry_id"], industry_name=d["industry"])
+        _ins("organizations", organization_id=org, organization_name=org, industry_id=d["industry_id"])
+        _ins("worksites", site_id=site, organization_id=org, site_name=site, latitude=28.6, longitude=77.2, jurisdiction_id="DELHI_NCR")
+        for z in d["zones"]:
+            _ins("work_zones", zone_id=z["zone_id"], organization_id=org, site_id=site, zone_name=z["zone_id"], environment_type=z["zone_type"])
+        for w in d["workers"]:
+            _ins("workers", worker_id=w["worker_id"], organization_id=org, display_name=w["display_name"], home_site_id=site)
+        for tk in d["tasks"]:
+            _ins("tasks", task_id=tk["task_id"], organization_id=org, site_id=site, zone_id=tk["zone_id"], task_name=tk["task_name"], task_category="general", duration_minutes=tk["duration_minutes"], required_workers=tk["required_workers"])
+        _ins("forecast_snapshots", forecast_id="F1", provider="open-meteo", model_name="cams_global", requested_lat=28.6, requested_lon=77.2, fetched_at=now, model_run_at="2026-12-08T00:00Z", native_resolution_km=40.0, native_interval_minutes=60, response_interval_minutes=60, raw_payload_hash="h1", source_url="https://air-quality-api.open-meteo.com")
+        _ins("scenario_sets", scenario_set_id="SS1", base_forecast_id="F1", generator_version=d["scenario_set_version"], calibration_status="illustrative")
+        for idx,sc in enumerate(d["scenarios"]):
+            sc_id=f"SC_{idx}"
+            _ins("pollution_scenarios", scenario_id=sc_id, scenario_set_id="SS1", scenario_name=sc["scenario_name"], scenario_type="illustrative", shift_minutes=0, is_base=sc["is_base"])
+            for z,values in sc["pm25_tenths_ug_m3"].items():
+                for slot_i,val in enumerate(values):
+                    _ins("scenario_concentrations", conc_id=f"{sc_id}_{z}_{slot_i}", organization_id=org, scenario_id=sc_id, zone_id=z, slot_index=slot_i, pollutant="PM2.5", concentration=val/10, unit="ug/m3", provenance_reference=sc["source_reference"])
+        _ins("optimization_runs", run_id="old", organization_id=org, planning_start="old-start", planning_end="old-end", forecast_snapshot_id="F1", scenario_set_id="SS1", regulatory_snapshot_id="old-reg", input_snapshot_hash="old-hash", solver_version="legacy")
+        _ins("candidate_plans", plan_id="old-plan", organization_id=org, run_id="old", target_b_paise=0, target_u_slots=1, target_t_score=1, total_exposure_base=100, total_exposure_worst=200, maximum_worker_exposure=150, projected_retained_pay=200, priority_weighted_completion=1, solver_status="FEASIBLE")
+        _ins("solver_stage_results", stage_result_id="old-stage", organization_id=org, plan_id="old-plan", stage_index=0, solver_status="FEASIBLE", objective_value=200, proven_bound=100, elapsed_ms=125)
+        _ins("wage_projections", wage_proj_id="old-wage", organization_id=org, plan_id="old-plan", worker_id=d["workers"][0]["worker_id"], expected_pay_paise=200, owed_pay_paise=300, projected_retained_pay_paise=350, potential_income_gap_paise=0)
     engine.dispose()
     command.upgrade(cfg,"head")
     engine=create_sqlite_engine(f"sqlite:///{db}")

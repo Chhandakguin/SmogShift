@@ -7,6 +7,7 @@ import time
 
 from smogshift.solver.contracts import Candidate, Slot, Target, SolveRequest
 from smogshift.solver.preflight import check_request
+from .execution import worker_prefix, check_prefix
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,8 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
     tp = {j.task_id:j for j in policy.tasks}
     zones = {z.zone_id:z for z in inputs.zones}
     horizon = inputs.slot_count
+    prefix = request.execution_prefix
+    cut = prefix.current_slot if prefix else 0
     errors = []
     def fail(code, detail):
         errors.append(f"{code}: {detail}")
@@ -92,10 +95,32 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
         config = wp[wid]
         duty, pay = config.duty.value, config.pay.value
         rows = [grid[wid,t] for t in range(horizon)]
-        consecutive = break_run = outdoor_run = total_work = total_break = paid = 0
-        exposure[wid] = {s.scenario_name:0 for s in inputs.scenarios}
+        history = worker_prefix(prefix,wid)
+        consecutive = history.accumulated_work_slots if history else 0
+        break_run = history.accumulated_rest_slots if history else 0
+        if history and any(t>=cut-history.accumulated_rest_slots for t in history.rest_reset_slots):
+            break_run = max(break_run,worker.minimum_break_slots)
+        total_work = len(history.worked_slots) if history else 0
+        historical_work = total_work
+        total_break = sum(r.state=="break" for r in history.slots) if history else 0
+        outdoor_run = 0
+        if history:
+            for t in reversed(range(cut)):
+                if t not in history.outdoor_work_slots:
+                    break
+                outdoor_run+=1
+        paid = 0
+        realized_exposure = sum(r.realized_exposure_scaled for r in history.slots) if history else 0
+        exposure[wid] = {s.scenario_name:realized_exposure for s in inputs.scenarios}
         for row in rows:
             t = row.slot
+            if t < cut:
+                historical_row = next(r for r in history.slots if r.slot==t)
+                if (row.state,row.zone_id,row.task_id,row.roles)!=(historical_row.state,historical_row.zone_id,historical_row.task_id,historical_row.roles):
+                    fail("IMP-021","historical state changed")
+                if row.state=="on_task" and row.task_id in tasks:
+                    assignments[row.task_id,t].append(row)
+                continue
             if (row.state != "off_duty") != duty.attendance[t]:
                 fail("H05/H31",f"{wid} attendance mismatch at {t}")
             if row.state == "off_duty":
@@ -154,26 +179,33 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
                 fail("H17","consecutive outdoor work exceeded")
             if config.preferred_slots.mode == "authorized" and row.state=="on_task" and t not in config.preferred_slots.value:
                 preferences += 1
-        if 0 < break_run < worker.minimum_break_slots:
+        if cut < horizon and 0 < break_run < worker.minimum_break_slots:
             fail("H16","trailing incomplete break")
-        if total_work*30 > worker.maximum_work_minutes:
+        if total_work-historical_work > max(0,worker.maximum_work_minutes//30-historical_work):
             fail("H15","maximum working time exceeded")
         if config.overtime.mode == "authorized":
-            if total_work > config.overtime.value.maximum_work_slots:
+            if total_work-historical_work > max(0,config.overtime.value.maximum_work_slots-historical_work):
                 fail("H15/S04","authorized overtime maximum exceeded")
             overtime += max(0,total_work-config.overtime.value.regular_work_slots)
-        if total_work >= duty.break_trigger_work_slots and total_break < duty.required_break_slots:
+        if any(r.state!="off_duty" for r in rows[cut:]) and total_work >= duty.break_trigger_work_slots and total_break < duty.required_break_slots:
             fail("H29","triggered mandatory break missing")
-        if not _physical_path(rows,worker,config,policy.travel,deadline):
+        if not _physical_path(rows[cut:],worker.model_copy(update={"home_zone_id":history.boundary_zone_id}) if history else worker,config,policy.travel,deadline):
             fail("H18/H31","occupational path teleports or lacks supported transit")
         for value in exposure[wid].values():
-            if config.exposure_cap_scaled.mode=="authorized" and value > config.exposure_cap_scaled.value:
+            if config.exposure_cap_scaled.mode=="authorized" and value-realized_exposure > max(0,config.exposure_cap_scaled.value-realized_exposure):
                 fail("H20","individual scenario exposure cap exceeded")
-        numerator = worker.hourly_rate_paise*paid
-        if pay.rounding=="exact" and numerator%2:
-            fail("H23","fractional paise under exact-pay policy")
-        work_pay = (numerator+int(pay.rounding in {"half_up","ceiling"}))//2
-        actual[wid] = max(work_pay,worker.guaranteed_pay_paise)+pay.additive_allowance_paise
+        projected_units = sum(pay.projected_piece_units_per_task_slot[r.task_id] for r in rows[cut:] if r.state=="on_task" and r.task_id in tasks) if worker.pay_type=="piece" else 0
+        try:
+            earned = compute_decomposed_pay_paise(pay_type=worker.pay_type,hourly_rate_paise=worker.hourly_rate_paise,
+                paid_future_slots=paid,guaranteed_pay_paise=worker.guaranteed_pay_paise,pay_policy=pay,
+                realized_productive_pay_paise=history.realized_productive_pay_paise if history else 0,
+                applied_guarantee_paise=history.applied_guarantee_paise if history else 0,
+                applied_allowance_paise=history.applied_allowance_paise if history else 0,
+                attended_day=any(r.state!="off_duty" for r in rows),projected_piece_units=projected_units)
+            actual[wid] = earned["total_actual_pay_paise"]
+        except ValueError as exc:
+            fail("H23",str(exc))
+            actual[wid] = 0
         preserved[wid] = min(actual[wid],worker.baseline_pay_paise)
         loss[wid] = worker.baseline_pay_paise-preserved[wid]
         work_count[wid] = total_work
@@ -190,25 +222,33 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
         _check_time(deadline)
         times = sorted(t for j,t in assignments if j==tid)
         active[tid] = times
-        if times:
+        future_times = [t for t in times if t>=cut]
+        remaining_slots = prefix.remaining_demand_slots[tid] if prefix else task.duration_minutes//30
+        completed = remaining_slots==0 or len(future_times)==remaining_slots
+        if completed:
             selected.append(tid)
-        if task.essential and not times:
+        if task.essential and not completed:
             fail("H08",f"essential task missing: {tid}")
-        if times and len(times)*30 != task.duration_minutes:
+        if future_times and len(future_times) != remaining_slots:
             fail("H08",f"task duration mismatch: {tid}")
         runs = []
         for t in times:
             if not runs or t != runs[-1][-1]+1:
                 runs.append([])
             runs[-1].append(t)
-        segments[tid] = len(runs)
-        if (not task.splittable and len(runs)>1) or len(runs)>tp[tid].maximum_segments.value:
+        future_runs = [run for run in runs if run[0]>=cut]
+        past_runs = len(runs)-len(future_runs)
+        segments[tid] = len(future_runs)
+        if len(future_runs)>max(0,tp[tid].maximum_segments.value-past_runs):
             fail("H09/H28","task interruption count exceeded")
-        if any(len(run)<task.minimum_segment_slots for run in runs):
+        if any(len(run)<task.minimum_segment_slots for run in future_runs):
             fail("H28","undersized task segment")
         crews=[]
         for t in times:
             crew=assignments[tid,t]
+            if t<cut:
+                crews.append({r.worker_id for r in crew})
+                continue
             crews.append({r.worker_id for r in crew})
             if len(crew)!=task.required_workers:
                 fail("H08","exact staffing mismatch")
@@ -222,7 +262,7 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
                 resource_use[resource,t]+=amount
             if tp[tid].preferred_slots.mode=="authorized" and t not in tp[tid].preferred_slots.value:
                 preferences+=1
-        if task.fixed_crew and crews and any(c!=crews[0] for c in crews):
+        if task.fixed_crew and future_times and crews and any(c!=crews[0] for c in crews):
             fail("H10","fixed crew changed")
         backlog=tp[tid].backlog
         if backlog.mode=="authorized":
@@ -230,8 +270,8 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
             if key in demand_remaining and demand_remaining[key]!=backlog.value.remaining_slots:
                 fail("H36","inconsistent shared remaining demand")
             demand_remaining[key]=backlog.value.remaining_slots
-            demand_use[key]+=len(times)
-            if times and (not task.backlog_ready or backlog.value.consumed):
+            demand_use[key]+=len(future_times)
+            if future_times and (not task.backlog_ready or backlog.value.consumed):
                 fail("H36","unready or already consumed backlog")
     for key,amount in demand_use.items():
         if amount>demand_remaining[key]:
@@ -240,13 +280,14 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
         if amount>inputs.resources[resource]:
             fail("H14","shared resource capacity exceeded")
     for dependency in inputs.dependencies:
-        before,after=active[dependency.predecessor_task_id],active[dependency.successor_task_id]
-        if after and (not before or min(after)<max(before)+1+dependency.lag_slots):
+        before=active[dependency.predecessor_task_id]
+        after=[t for t in active[dependency.successor_task_id] if t>=cut]
+        if after and (dependency.predecessor_task_id not in selected or not before or min(after)<max(before)+1+dependency.lag_slots):
             fail("H13","dependency completion or lag violated")
     assigned={(r.worker_id,r.task_id,r.slot) for r in slots if r.state=="on_task"}
     if not set(policy.locked_assignments)<=assigned:
         fail("H31","locked assignments missing")
-    baseline={(a.worker_id,a.task_id,t) for a in inputs.baseline_assignments for t in range(a.start_slot,a.end_slot)}
+    baseline={(a.worker_id,a.task_id,t) for a in inputs.baseline_assignments for t in range(max(cut,a.start_slot),a.end_slot)}
     scenario_names=[s.scenario_name for s in inputs.scenarios if request.mode=="robust" or s.is_base]
     metrics=dict(
         Z=max(sum(exposure[w][s] for w in workers) for s in scenario_names),
@@ -256,8 +297,8 @@ def reconstruct(request: SolveRequest, slots: tuple[Slot, ...], *, deadline=None
                for w in workers if workers[w].baseline_pay_paise>0),default=0),
         U=len(assigned),T=sum(tasks[j].priority for j in selected),
         S01=sum(tasks[j].priority for j in selected),S02=preferences,
-        S03=len(assigned.symmetric_difference(baseline)),S04=overtime,
-        S05=sum(segments.values())-len(selected))
+        S03=len({key for key in assigned if key[2]>=cut}.symmetric_difference(baseline)),S04=overtime,
+        S05=sum(segments.values())-sum(1 for tid in selected if not prefix or prefix.remaining_demand_slots[tid]==tasks[tid].duration_minutes//30))
     comparable=[w for w in workers if wp[w].comparable_history]
     if comparable:
         history={w:int(sum(Decimal(str(v)) for v in workers[w].history_ug_h_m3)*600) for w in comparable}
@@ -363,3 +404,69 @@ def validate_candidate(request: SolveRequest, candidate: Candidate, *, expected_
     except (ValueError,TypeError,KeyError,AttributeError,TimeoutError,OverflowError) as exc:
         return ValidationResult((f"VALIDATION: {exc}",),None)
 
+
+
+from smogshift.solver.contracts import ExecutionPrefixContract, PayPolicy
+
+
+def compute_decomposed_pay_paise(
+    *,
+    pay_type: str,
+    hourly_rate_paise: int | None,
+    paid_future_slots: int,
+    guaranteed_pay_paise: int | None,
+    pay_policy: PayPolicy,
+    realized_productive_pay_paise: int = 0,
+    applied_guarantee_paise: int = 0,
+    applied_allowance_paise: int = 0,
+    attended_day: bool = False,
+    projected_piece_units: int | None = None,
+) -> dict[str, int]:
+    """Compute decomposed total pay across prefix + future without double-counting guarantees or allowances (H34)."""
+    if guaranteed_pay_paise is None:
+        raise ValueError("guaranteed_pay_paise is required; unknown terms rejected (H23).")
+
+    if pay_type == "hourly":
+        if hourly_rate_paise is None:
+            raise ValueError("hourly_rate_paise required for hourly pay_type.")
+        num = hourly_rate_paise * paid_future_slots + int(pay_policy.rounding in {"ceiling", "half_up"})
+        future_productive = num // 2
+        if pay_policy.rounding == "exact" and future_productive * 2 != hourly_rate_paise * paid_future_slots:
+            raise ValueError("Exact rounding failed on half-hour grid.")
+    elif pay_type == "daily":
+        if pay_policy.daily_entitlement_paise is None:
+            raise ValueError("daily_entitlement_paise required for daily pay_type (no automatic proration).")
+        future_productive = max(0,pay_policy.daily_entitlement_paise-realized_productive_pay_paise) if attended_day else 0
+    elif pay_type == "salaried":
+        if pay_policy.salaried_attributable_paise is None:
+            raise ValueError("salaried_attributable_paise required for salaried pay_type (no invented formulas).")
+        future_productive = max(0, pay_policy.salaried_attributable_paise - realized_productive_pay_paise)
+    elif pay_type == "piece":
+        if pay_policy.piece_rate_paise is None or pay_policy.verified_piece_units is None:
+            raise ValueError("piece_rate_paise and verified_piece_units required for piece pay_type.")
+        if projected_piece_units is None:
+            total_piece = pay_policy.piece_rate_paise * pay_policy.verified_piece_units
+            future_productive = max(0,total_piece-realized_productive_pay_paise)
+        else:
+            future_productive = pay_policy.piece_rate_paise*projected_piece_units
+    else:
+        raise ValueError(f"Unsupported or unknown pay_type '{pay_type}' rejected (H23).")
+
+    total_productive = realized_productive_pay_paise + future_productive
+    total_floor = max(total_productive, guaranteed_pay_paise,realized_productive_pay_paise+applied_guarantee_paise)
+    incremental_guarantee = max(0, total_floor - total_productive - applied_guarantee_paise)
+    total_allowance = max(applied_allowance_paise, pay_policy.additive_allowance_paise)
+    incremental_allowance = max(0, total_allowance - applied_allowance_paise)
+    total_actual = total_floor + total_allowance
+
+    return {
+        "total_productive_paise": total_productive,
+        "incremental_guarantee_paise": incremental_guarantee,
+        "incremental_allowance_paise": incremental_allowance,
+        "total_actual_pay_paise": total_actual,
+    }
+
+
+def validate_execution_prefix(request: SolveRequest, prefix: ExecutionPrefixContract) -> dict:
+    check_prefix(request,prefix)
+    return {"verified":True,"worker_count":len(prefix.workers),"remaining_demand_slots":dict(prefix.remaining_demand_slots)}

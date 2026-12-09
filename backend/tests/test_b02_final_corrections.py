@@ -21,9 +21,22 @@ def populated_db(tmp_path_factory):
     _upgrade_fresh_db(path)
     engine = create_sqlite_engine(f"sqlite:///{path}")
     rows = {}
-    # Populate both organizations with otherwise valid records. Core writes bypass ORM hooks.
+    needed = {t for row in ORG_REFERENCES for t in (row[0], row[2])} | {"snapshots"}
+    by_name = {t.name: t for t in Base.metadata.sorted_tables}
+    changed = True
+    while changed:
+        changed = False
+        for name in list(needed):
+            for fk in by_name[name].foreign_keys:
+                if fk.column.table.name not in needed:
+                    needed.add(fk.column.table.name)
+                    changed = True
+
+    # Populate both organizations with valid records for the FK acceptance matrix and its dependencies.
     with engine.begin() as connection:
         for table in Base.metadata.sorted_tables:
+            if table.name not in needed:
+                continue
             for org in ("A", "B"):
                 row = {}
                 for col in table.columns:
@@ -44,6 +57,8 @@ def populated_db(tmp_path_factory):
                         row[col.name] = "draft"
                     elif col.name == "solver_status":
                         row[col.name] = "FEASIBLE"
+                    elif col.name == "direction":
+                        row[col.name] = "min"
                     elif isinstance(col.type, Boolean):
                         row[col.name] = True
                     elif isinstance(col.type, Integer):
