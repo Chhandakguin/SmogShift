@@ -67,3 +67,21 @@
 - Finalized JSON request/response Pydantic schemas and field names for each route.
 - Exact HTTP status codes (beyond proposed `202` for `POST /planning/runs`) and standardized error-envelope structure.
 - Pagination, filtering, and rate-limiting parameters.
+
+
+## B06 v1 transport contract (IMP-023, approved 2026-12-10)
+
+The pending authentication/interface items above are superseded for B06 by IMP-023. `/openapi.json` is the executable contract; `docs/openapi.json` is its exported frontend handoff.
+
+- HTTP bearer opaque tokens are provisioned server-side via `api.security.provision_credential`; only SHA-256 hashes are stored, with actor, organization, role set, expiry and revocation. No public login/issuance endpoint. Supply secrets through protected server configuration; never use organization/role headers for authority.
+- Supervisor: imports, snapshots, run submission/cancellation, confirmed interventions. Reviewer: independent plan revalidation, regulatory evidence/review/refresh. Approver: operational approval attempts. Authorized roles may poll scoped jobs and read validated plans/WageShield.
+- POST jobs require `Idempotency-Key` (1–128 visible ASCII characters), scoped to organization and operation. Equal requests replay the same job; different content returns 409. At most four active jobs per organization.
+- Imports use JSON with filename, base64 content, kind, explicit mapping confirmation and review token. CSV/XLSX limits: 2 MB compressed/input, 20 MB expanded XLSX, 5,000 rows, 100 columns; total HTTP body 4 MB.
+- Snapshots include typed optimization inputs, SolverPolicy, exact scenario-set identity, mode/seed/budget and optional reviewed execution prefix. Budget is at most the approved 30-second reference.
+- `POST /planning/runs` returns 202; `/planning/runs/{job_id}` polls all job kinds. `/planning/runs/{job_id}/plans` exposes only independently validated optimization candidates. `/planning/runs/{job_id}/cancel` fences an active owner.
+- `GET /plans/{plan_id}/wageshield` returns projected owed/actual/capped earnings separately. It is not an actual payroll execution endpoint.
+- `POST /regulations/reviews` derives actor and time from the authenticated server context. `POST /regulations/refresh` queues official-source retrieval for a scoped site/document and never verifies changed text automatically.
+- Interventions require confirmation and create a hypothetical child snapshot with parent/intervention lineage. They never enter normal plan approval.
+- Errors use `{ "error": { "code": "...", "message": "..." } }`; 401 unauthenticated, 403 role denial, 404 absent or other-tenant resource, 409 domain/stale/idempotency conflict, 413 size, 422 schema, 429 active-job quota.
+- Accepted mathematical services emit simulation-only candidates. `/plans/{plan_id}/approve` therefore rejects them even for approvers. Enabling operational solver output requires a separate approved release; this API does not reopen prior mathematics.
+- The worker claims a 120-second fenced lease, retries expired claims at most twice, and supervises a child process with a 90-second hard timeout. No CP-SAT runs inside FastAPI.

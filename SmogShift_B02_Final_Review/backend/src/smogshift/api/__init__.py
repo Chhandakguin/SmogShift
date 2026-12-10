@@ -1,1 +1,0 @@
-"""SmogShift API package."""

@@ -64,3 +64,12 @@ playwright-report/
 !uv.lock
 !requirements*.txt
 !.planning/
+
+# Public snapshot exclusions
+*.zip
+*.db
+*.sqlite*
+.env
+.env.*
+!.env.example
+__pycache__/

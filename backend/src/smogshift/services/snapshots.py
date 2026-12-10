@@ -32,14 +32,14 @@ def create_immutable_snapshot(
     return _persist(session, snapshot_id, organization_id, payload, schema_version, "draft")
 
 
-def create_validated_snapshot(session: Session, snapshot_id: str, organization_id: str, payload: dict) -> Snapshot:
+def create_validated_snapshot(session: Session, snapshot_id: str, organization_id: str, payload: dict, *, commit: bool = True) -> Snapshot:
     inputs = OptimizationInput.model_validate(payload)
     if inputs.organization_id != organization_id:
         raise ValueError("Snapshot organization mismatch")
-    return _persist(session, snapshot_id, organization_id, inputs.canonical_payload(), inputs.schema_version, "validated")
+    return _persist(session, snapshot_id, organization_id, inputs.canonical_payload(), inputs.schema_version, "validated", commit=commit)
 
 
-def _persist(session, snapshot_id, organization_id, payload, schema_version, status):
+def _persist(session, snapshot_id, organization_id, payload, schema_version, status, *, commit=True):
     canonical = canonical_json(payload)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     snap = Snapshot(
@@ -51,7 +51,10 @@ def _persist(session, snapshot_id, organization_id, payload, schema_version, sta
         canonical_payload_json=canonical,
     )
     session.add(snap)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     session.refresh(snap)
     return snap
 

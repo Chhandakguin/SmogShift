@@ -1,1 +1,0 @@
-"""SmogShift domain services package."""

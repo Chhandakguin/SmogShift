@@ -1,0 +1,2 @@
+usage: b09_construction.py [-h] [--seed SEED] [--small] [--output OUTPUT]
+b09_construction.py: error: unrecognized arguments: ; echo EXIT:0; type benchmarks\b09_tierb_stdout.txt

@@ -1,1 +1,0 @@
-"""SmogShift optimization worker package."""

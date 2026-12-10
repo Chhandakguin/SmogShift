@@ -1,0 +1,132 @@
+{
+  "benchmark": "B09-preparation",
+  "comparators": {
+    "B0_original_diagnostic": {
+      "runtime_seconds": 0.001,
+      "validation_errors": [
+        "H01/H22: assignment is prohibited in an applicable scenario",
+        "H06/H31: task qualification or location mismatch",
+        "H13: dependency completion or lag violated"
+      ],
+      "validation_status": "NOT_CONSTRUCTED"
+    },
+    "B1_greedy": {
+      "detail": "H25: candidate target floors not met",
+      "runtime_seconds": 5.351,
+      "status": "NO_VALIDATED_CANDIDATE",
+      "validation_status": "NOT_VALIDATED"
+    },
+    "B2_deterministic": {
+      "baseline_pay_paise": 118500,
+      "capped_pay_paise": 118500,
+      "exposure_base_scaled": 1608000,
+      "exposure_scaled_by_scenario": {
+        "S01_base": 1608000,
+        "S02_early": 1800000,
+        "S03_delayed": 1728000
+      },
+      "exposure_worst_scaled": 1800000,
+      "metrics": {
+        "B": 118500,
+        "G": 0,
+        "M": 402000,
+        "S01": 6,
+        "S02": 0,
+        "S03": 14,
+        "S04": 0,
+        "S05": 0,
+        "T": 6,
+        "U": 14,
+        "Z": 1608000
+      },
+      "productive_minutes": 420,
+      "runtime_seconds": 0.228,
+      "selected_tasks": [
+        "construction_T01",
+        "construction_T02",
+        "construction_T03"
+      ],
+      "stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "SKIPPED",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "validation_status": "VALID",
+      "violations": [],
+      "wage_preservation_ratio": 1.0
+    },
+    "B3_robust": {
+      "baseline_pay_paise": 118500,
+      "capped_pay_paise": 118500,
+      "exposure_base_scaled": 1608000,
+      "exposure_scaled_by_scenario": {
+        "S01_base": 1608000,
+        "S02_early": 1800000,
+        "S03_delayed": 1728000
+      },
+      "exposure_worst_scaled": 1800000,
+      "metrics": {
+        "B": 118500,
+        "G": 0,
+        "M": 450000,
+        "S01": 6,
+        "S02": 0,
+        "S03": 14,
+        "S04": 0,
+        "S05": 0,
+        "T": 6,
+        "U": 14,
+        "Z": 1800000
+      },
+      "productive_minutes": 420,
+      "runtime_seconds": 0.241,
+      "selected_tasks": [
+        "construction_T01",
+        "construction_T02",
+        "construction_T03"
+      ],
+      "stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "SKIPPED",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "validation_status": "VALID",
+      "violations": [],
+      "wage_preservation_ratio": 1.0
+    }
+  },
+  "discovery_seconds": 0.291,
+  "fixture_sha256": "9ddbc769be4b407d6d95bdd5e6757b3806c7d2d246392f99fbe8fd1f0cf2dcfc",
+  "industry": "Construction",
+  "matched_target": {
+    "b_paise": 118500,
+    "t_score": 6,
+    "u_slots": 14
+  },
+  "python": "3.14.3",
+  "region_label": "Delhi NCR (synthetic)",
+  "scenarios": [
+    "S01_base",
+    "S02_early",
+    "S03_delayed"
+  ],
+  "seed": 42,
+  "slot_count": 8,
+  "small": true,
+  "tasks": 3,
+  "workers": 4
+}

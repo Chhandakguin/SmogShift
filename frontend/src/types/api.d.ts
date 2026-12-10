@@ -11,13 +11,248 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Health
-         * @description Return service health status.
-         */
+        /** Health */
         get: operations["health_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Import */
+        post: operations["validate_import_imports_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interventions/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Intervention */
+        post: operations["intervention_interventions_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Runs */
+        post: operations["runs_planning_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/runs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_planning_runs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/runs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Run */
+        post: operations["cancel_run_planning_runs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/runs/{job_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans */
+        get: operations["plans_planning_runs__job_id__plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Snapshots */
+        post: operations["snapshots_planning_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planning/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Snapshot */
+        get: operations["get_snapshot_planning_snapshots__snapshot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Plan */
+        post: operations["approve_plan_plans__plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plans/{plan_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Plan */
+        post: operations["validate_plan_plans__plan_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plans/{plan_id}/wageshield": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wages */
+        get: operations["wages_plans__plan_id__wageshield_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regulations/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Regulatory Evidence */
+        get: operations["regulatory_evidence_regulations_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regulations/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_regulations_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regulations/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regulatory Review */
+        post: operations["regulatory_review_regulations_reviews_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28,15 +263,1111 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ApprovalRequest */
+        ApprovalRequest: {
+            /** Expected Request Hash */
+            expected_request_hash: string;
+            /** Reason */
+            reason: string;
+        };
+        /** BacklogPolicy */
+        BacklogPolicy: {
+            /** Consumed */
+            consumed: boolean;
+            /** Demand Id */
+            demand_id: string;
+            /** Remaining Slots */
+            remaining_slots: number;
+        };
+        /** BaselineAssignmentInput */
+        BaselineAssignmentInput: {
+            /** End Slot */
+            end_slot: number;
+            /** Start Slot */
+            start_slot: number;
+            /** Task Id */
+            task_id: string;
+            /** Worker Id */
+            worker_id: string;
+        };
+        /** Budget */
+        Budget: {
+            /**
+             * Discovery Seconds
+             * @default 6
+             */
+            discovery_seconds: number;
+            /**
+             * Exposure Seconds
+             * @default 12
+             */
+            exposure_seconds: number;
+            /**
+             * Fairness Seconds
+             * @default 7.5
+             */
+            fairness_seconds: number;
+            /**
+             * Refinement Seconds
+             * @default 3
+             */
+            refinement_seconds: number;
+            /**
+             * Validation Seconds
+             * @default 1.5
+             */
+            validation_seconds: number;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Actual Pay Paise */
+            actual_pay_paise: {
+                [key: string]: number;
+            };
+            /** Candidate Id */
+            candidate_id: string;
+            /** Capped Pay Paise */
+            capped_pay_paise: {
+                [key: string]: number;
+            };
+            /**
+             * Daily Reference Slots
+             * @default []
+             */
+            daily_reference_slots: components["schemas"]["Slot"][];
+            /** Exposure Scaled */
+            exposure_scaled: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Income Loss Paise */
+            income_loss_paise: {
+                [key: string]: number;
+            };
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+            /** Request Hash */
+            request_hash: string;
+            /** Selected Tasks */
+            selected_tasks: string[];
+            /** Slots */
+            slots: components["schemas"]["Slot"][];
+            /** Stages */
+            stages: components["schemas"]["Stage"][];
+            target: components["schemas"]["Target"];
+            /**
+             * Validation Status
+             * @default pending_independent_validation
+             * @constant
+             */
+            validation_status: "pending_independent_validation";
+        };
+        /** Dependency */
+        Dependency: {
+            /** Lag Slots */
+            lag_slots: number;
+            /** Predecessor Task Id */
+            predecessor_task_id: string;
+            /** Successor Task Id */
+            successor_task_id: string;
+        };
+        /** DutyPolicy */
+        DutyPolicy: {
+            /** Attendance */
+            attendance: boolean[];
+            /** Break Trigger Work Slots */
+            break_trigger_work_slots: number;
+            /** Required Break Slots */
+            required_break_slots: number;
+            /** Rest Zones */
+            rest_zones: string[];
+            /** Waiting Zones */
+            waiting_zones: string[];
+            /** Working States */
+            working_states: ("on_task" | "idle_paid" | "travel" | "break" | "off_duty")[];
+        };
+        /** ErrorDetail */
+        ErrorDetail: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * ExecutionPrefixContract
+         * @description Versioned execution-prefix companion contract bound to verified evidence and request fingerprint (IMP-021).
+         */
+        ExecutionPrefixContract: {
+            /** Current Slot */
+            current_slot: number;
+            /** Executed Date */
+            executed_date: string;
+            /** Execution Evidence Id */
+            execution_evidence_id: string;
+            /** Horizon Start */
+            horizon_start: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Remaining Demand Slots */
+            remaining_demand_slots: {
+                [key: string]: number;
+            };
+            /** Request Fingerprint */
+            request_fingerprint: string;
+            /**
+             * Version
+             * @default execution-prefix-v1
+             * @constant
+             */
+            version: "execution-prefix-v1";
+            /** Workers */
+            workers: components["schemas"]["WorkerExecutionPrefix"][];
+        };
+        /**
+         * ExecutionPrefixSlot
+         * @description Realized single-slot execution record with travel-end location (IMP-021).
+         */
+        ExecutionPrefixSlot: {
+            /** Realized Exposure Scaled */
+            realized_exposure_scaled: number;
+            /**
+             * Roles
+             * @default []
+             */
+            roles: string[];
+            /** Slot */
+            slot: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "on_task" | "idle_paid" | "travel" | "break" | "off_duty";
+            /** Task Id */
+            task_id?: string | null;
+            /** Travel End Zone Id */
+            travel_end_zone_id?: string | null;
+            /** Zone Id */
+            zone_id: string | null;
+        };
         /**
          * HealthResponse
          * @description Service health response.
          */
         HealthResponse: {
-            /** Status */
-            status: string;
             /** Service */
             service: string;
+            /** Status */
+            status: string;
+        };
+        /** ImportRequest */
+        ImportRequest: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /** Content Base64 */
+            content_base64: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "worker" | "task" | "backlog";
+            /** Mapping */
+            mapping?: {
+                [key: string]: string;
+            } | null;
+            /** Review Token */
+            review_token?: string | null;
+        };
+        /** ImportResponse */
+        ImportResponse: {
+            /** Mapping */
+            mapping: {
+                [key: string]: string;
+            };
+            /** Review Token */
+            review_token: string;
+            /** Rows */
+            rows: {
+                [key: string]: string | number | boolean | null;
+            }[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "review_required" | "validated";
+        };
+        /** InterventionRequest */
+        InterventionRequest: {
+            /** Backlog Evidence Id */
+            backlog_evidence_id?: string | null;
+            /**
+             * Confirmed
+             * @constant
+             */
+            confirmed: true;
+            /**
+             * Evidence Mode
+             * @enum {string}
+             */
+            evidence_mode: "verified" | "hypothetical_simulation";
+            /**
+             * Intervention Cost Paise
+             * @default 0
+             */
+            intervention_cost_paise: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "shift_window" | "suitable_zone" | "genuine_backlog" | "permissible_deadline" | "verified_paid_suspension";
+            /** New Earliest Slot */
+            new_earliest_slot?: number | null;
+            /** New End Slot */
+            new_end_slot?: number | null;
+            /** New Zone Eligibility */
+            new_zone_eligibility?: ("eligible" | "prohibited" | "review")[] | null;
+            /** New Zone Id */
+            new_zone_id?: string | null;
+            /** Regulatory Review Id */
+            regulatory_review_id?: string | null;
+            /** Simulation Assumption */
+            simulation_assumption?: string | null;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Suspension Evidence Id */
+            suspension_evidence_id?: string | null;
+            target: components["schemas"]["Target"];
+            /** Task Id */
+            task_id?: string | null;
+            /** Worker Entitlements */
+            worker_entitlements?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** JobResponse */
+        JobResponse: {
+            /** Attempts */
+            attempts: number;
+            /** Error Code */
+            error_code?: string | null;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "optimization" | "intervention" | "regulatory_refresh";
+            result?: components["schemas"]["JobResult"];
+            /** Result Run Id */
+            result_run_id?: string | null;
+            /**
+             * Solver Statuses
+             * @default []
+             */
+            solver_statuses: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
+        };
+        /** JobResult */
+        JobResult: {
+            /**
+             * Approval Eligible
+             * @default false
+             */
+            approval_eligible: boolean;
+            candidate?: components["schemas"]["Candidate"] | null;
+            /** Changed */
+            changed?: boolean | null;
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Hypothetical
+             * @default false
+             */
+            hypothetical: boolean;
+            /**
+             * Metric Deltas
+             * @default {}
+             */
+            metric_deltas: {
+                [key: string]: number;
+            };
+            /** Official Url */
+            official_url?: string | null;
+            /** Parent Snapshot Id */
+            parent_snapshot_id?: string | null;
+            /**
+             * Plan Ids
+             * @default []
+             */
+            plan_ids: string[];
+            /** Previous Hash */
+            previous_hash?: string | null;
+            /** Recommendation */
+            recommendation?: null;
+            /** Request Hash */
+            request_hash?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Retrieved Hash */
+            retrieved_hash?: string | null;
+            /**
+             * Simulation Only
+             * @default true
+             */
+            simulation_only: boolean;
+            /** Snapshot Id */
+            snapshot_id?: string | null;
+            /** Solver Result Status */
+            solver_result_status?: string | null;
+            /**
+             * Solver Statuses
+             * @default []
+             */
+            solver_statuses: string[];
+            /** Text Excerpt */
+            text_excerpt?: string | null;
+            /** Verification Status */
+            verification_status?: "pending" | null;
+        };
+        /** OptimizationInput */
+        OptimizationInput: {
+            /** Baseline Assignments */
+            baseline_assignments: components["schemas"]["BaselineAssignmentInput"][];
+            /** Dependencies */
+            dependencies: components["schemas"]["Dependency"][];
+            /** Fixture Tier */
+            fixture_tier: ("small_test" | "B") | null;
+            /** Forecast Reference */
+            forecast_reference: string;
+            /** History Methodology */
+            history_methodology: string;
+            /** Horizon Start */
+            horizon_start: string;
+            /** Industry */
+            industry: string;
+            /** Industry Id */
+            industry_id: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Provenance */
+            provenance: string;
+            /** Regulatory Reference */
+            regulatory_reference: string;
+            /** Resources */
+            resources: {
+                [key: string]: number;
+            };
+            /** Scenario Set Version */
+            scenario_set_version: string;
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioInput"][];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: "v5.0";
+            /** Seed */
+            seed: number | null;
+            /** Site Id */
+            site_id: string;
+            /** Slot Count */
+            slot_count: number;
+            /**
+             * Slot Minutes
+             * @constant
+             */
+            slot_minutes: 30;
+            /** Tasks */
+            tasks: components["schemas"]["TaskInput"][];
+            /** Timezone */
+            timezone: string;
+            /** Travel Slots */
+            travel_slots: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Workers */
+            workers: components["schemas"]["WorkerInput"][];
+            /** Zones */
+            zones: components["schemas"]["ZoneInput"][];
+        };
+        /** OvertimePolicy */
+        OvertimePolicy: {
+            /** Maximum Work Slots */
+            maximum_work_slots: number;
+            /** Regular Work Slots */
+            regular_work_slots: number;
+        };
+        /** PayPolicy */
+        PayPolicy: {
+            /** Additive Allowance Paise */
+            additive_allowance_paise: number;
+            /** Allowance Evidence */
+            allowance_evidence: string;
+            /** Daily Entitlement Paise */
+            daily_entitlement_paise?: number | null;
+            /** Formula */
+            formula: string;
+            /** Payable States */
+            payable_states: ("on_task" | "idle_paid" | "travel" | "break" | "off_duty")[];
+            /** Piece Rate Paise */
+            piece_rate_paise?: number | null;
+            /** Projected Piece Units Per Task Slot */
+            projected_piece_units_per_task_slot?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Rounding
+             * @enum {string}
+             */
+            rounding: "floor" | "ceiling" | "half_up" | "exact";
+            /** Salaried Attributable Paise */
+            salaried_attributable_paise?: number | null;
+            /** Verified Piece Units */
+            verified_piece_units?: number | null;
+        };
+        /** PlanResponse */
+        PlanResponse: {
+            /**
+             * Approval Eligible
+             * @default false
+             * @constant
+             */
+            approval_eligible: false;
+            candidate: components["schemas"]["Candidate"];
+            /** Pareto Status */
+            pareto_status: string;
+            /** Plan Id */
+            plan_id: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Validation Status
+             * @default validated_simulation
+             * @constant
+             */
+            validation_status: "validated_simulation";
+        };
+        /** PlansResponse */
+        PlansResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Plans */
+            plans: components["schemas"]["PlanResponse"][];
+        };
+        /** Policy[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0), Le(le=9223372036854775807)])]] */
+        Policy_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0___Le_le_9223372036854775807_____: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: number | null;
+        };
+        /** Policy[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=9223372036854775807)])]] */
+        Policy_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_9223372036854775807_____: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: number | null;
+        };
+        /** Policy[BacklogPolicy] */
+        Policy_BacklogPolicy_: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            value: components["schemas"]["BacklogPolicy"] | null;
+        };
+        /** Policy[DutyPolicy] */
+        Policy_DutyPolicy_: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            value: components["schemas"]["DutyPolicy"] | null;
+        };
+        /** Policy[OvertimePolicy] */
+        Policy_OvertimePolicy_: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            value: components["schemas"]["OvertimePolicy"] | null;
+        };
+        /** Policy[PayPolicy] */
+        Policy_PayPolicy_: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            value: components["schemas"]["PayPolicy"] | null;
+        };
+        /** Policy[dict[str, Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=9223372036854775807)])]]] */
+        Policy_dict_str__Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_9223372036854775807______: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: {
+                [key: string]: number;
+            } | null;
+        };
+        /** Policy[dict[str, tuple[bool, ...]]] */
+        Policy_dict_str__tuple_bool___________: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: {
+                [key: string]: boolean[];
+            } | null;
+        };
+        /** Policy[str] */
+        Policy_str_: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: string | null;
+        };
+        /** Policy[tuple[int, ...]] */
+        Policy_tuple_int__________: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "missing" | "disabled" | "authorized";
+            /** Value */
+            value: number[] | null;
+        };
+        /** RefreshRequest */
+        RefreshRequest: {
+            /** Document Id */
+            document_id: string;
+            /** Site Id */
+            site_id: string;
+        };
+        /** RegulatoryDocumentResponse */
+        RegulatoryDocumentResponse: {
+            /** Document Hash */
+            document_hash: string;
+            /** Document Id */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Effective From */
+            effective_from: string;
+            /** Effective Until */
+            effective_until: string | null;
+            /** Official Url */
+            official_url: string;
+            /** Verification Status */
+            verification_status: string;
+        };
+        /** RegulatoryEvidenceResponse */
+        RegulatoryEvidenceResponse: {
+            /** Documents */
+            documents: components["schemas"]["RegulatoryDocumentResponse"][];
+            /** Reviews */
+            reviews: components["schemas"]["ReviewResponse"][];
+            /** Rules */
+            rules: components["schemas"]["RegulatoryRuleResponse"][];
+            /** Site Id */
+            site_id: string;
+        };
+        /** RegulatoryReviewRequest */
+        RegulatoryReviewRequest: {
+            /** Coverage */
+            coverage: {
+                [key: string]: string[][];
+            };
+            /** Document Hashes */
+            document_hashes: {
+                [key: string]: string;
+            };
+            /** Evidence Reference */
+            evidence_reference: string;
+            /** Rule Outcomes */
+            rule_outcomes: {
+                [key: string]: components["schemas"]["RuleOutcome"];
+            };
+            /** Site Id */
+            site_id: string;
+            /** Valid From */
+            valid_from: string;
+            /** Valid Until */
+            valid_until: string;
+        };
+        /** RegulatoryRuleResponse */
+        RegulatoryRuleResponse: {
+            /** Citation Location */
+            citation_location: string;
+            /** Document Id */
+            document_id: string;
+            /** Effect */
+            effect: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Task Category */
+            task_category: string;
+        };
+        /** ReviewResponse */
+        ReviewResponse: {
+            /**
+             * Operational Approval
+             * @default false
+             * @constant
+             */
+            operational_approval: false;
+            /** Review Id */
+            review_id: string;
+            /** Source Version */
+            source_version: string;
+        };
+        /** RuleOutcome */
+        RuleOutcome: {
+            /**
+             * Activation
+             * @enum {string}
+             */
+            activation: "active" | "inactive" | "revoked";
+            /**
+             * Conditional
+             * @enum {string}
+             */
+            conditional: "satisfied" | "unresolved" | "not_applicable";
+            /** Evidence */
+            evidence: string;
+        };
+        /** RunRequest */
+        RunRequest: {
+            /** Snapshot Id */
+            snapshot_id: string;
+        };
+        /** ScenarioInput */
+        ScenarioInput: {
+            /**
+             * Calibration Status
+             * @enum {string}
+             */
+            calibration_status: "illustrative" | "empirical";
+            /** Is Base */
+            is_base: boolean;
+            /** Pm25 Tenths Ug M3 */
+            pm25_tenths_ug_m3: {
+                [key: string]: number[];
+            };
+            /** Scenario Name */
+            scenario_name: string;
+            /** Source Reference */
+            source_reference: string;
+        };
+        /** Slot */
+        Slot: {
+            /**
+             * Roles
+             * @default []
+             */
+            roles: string[];
+            /** Slot */
+            slot: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "on_task" | "idle_paid" | "travel" | "break" | "off_duty";
+            /** Task Id */
+            task_id: string | null;
+            /** Worker Id */
+            worker_id: string;
+            /** Zone Id */
+            zone_id: string | null;
+        };
+        /** SnapshotRequest */
+        SnapshotRequest: {
+            /**
+             * @default {
+             *       "discovery_seconds": 6,
+             *       "exposure_seconds": 12,
+             *       "fairness_seconds": 7.5,
+             *       "refinement_seconds": 3,
+             *       "validation_seconds": 1.5
+             *     }
+             */
+            budget: components["schemas"]["Budget"];
+            execution_prefix?: components["schemas"]["ExecutionPrefixContract"] | null;
+            inputs: components["schemas"]["OptimizationInput"];
+            /**
+             * Max Targets
+             * @default 3
+             */
+            max_targets: number;
+            /**
+             * Mode
+             * @default robust
+             * @enum {string}
+             */
+            mode: "deterministic" | "robust";
+            policy: components["schemas"]["SolverPolicy"];
+            /** Scenario Set Id */
+            scenario_set_id: string;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
+        /** SnapshotResponse */
+        SnapshotResponse: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Hypothetical
+             * @default false
+             */
+            hypothetical: boolean;
+            /** Request Hash */
+            request_hash: string;
+            /**
+             * Simulation Only
+             * @default true
+             * @constant
+             */
+            simulation_only: true;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /**
+             * Validation Status
+             * @default validated
+             * @constant
+             */
+            validation_status: "validated";
+        };
+        /** SolverPolicy */
+        SolverPolicy: {
+            discovery_floor: components["schemas"]["Target"];
+            /** Evidence */
+            evidence: string;
+            /** Locked Assignments */
+            locked_assignments: [
+                string,
+                string,
+                number
+            ][];
+            /** Simulation Only */
+            simulation_only: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["TaskPolicy"][];
+            /** Travel */
+            travel: components["schemas"]["TravelPolicy"][];
+            /**
+             * Version
+             * @constant
+             */
+            version: "solver-policy-v1";
+            /** Workers */
+            workers: components["schemas"]["WorkerPolicy"][];
+        };
+        /** Stage */
+        Stage: {
+            /** Bound */
+            bound: number | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "min" | "max";
+            /** Elapsed Seconds */
+            elapsed_seconds: number;
+            /** Incumbent */
+            incumbent: number | null;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+        };
+        /** Target */
+        Target: {
+            /** B Paise */
+            b_paise: number;
+            /** T Score */
+            t_score: number;
+            /** U Slots */
+            u_slots: number;
+        };
+        /** TaskInput */
+        TaskInput: {
+            /** Alternative Paid Work */
+            alternative_paid_work: boolean;
+            /** Backlog Ready */
+            backlog_ready: boolean;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Earliest Slot */
+            earliest_slot: number;
+            /** Eligibility */
+            eligibility: ("eligible" | "prohibited" | "review")[];
+            /** End Slot */
+            end_slot: number;
+            /** Essential */
+            essential: boolean;
+            /** Fixed Crew */
+            fixed_crew: boolean;
+            /** Minimum Segment Slots */
+            minimum_segment_slots: number;
+            /** Priority */
+            priority: number;
+            /** Required Skill */
+            required_skill: string;
+            /** Required Workers */
+            required_workers: number;
+            /** Resource Demand */
+            resource_demand: {
+                [key: string]: number;
+            };
+            /** Role Requirements */
+            role_requirements: {
+                [key: string]: number;
+            };
+            /** Splittable */
+            splittable: boolean;
+            /** Task Id */
+            task_id: string;
+            /** Task Name */
+            task_name: string;
+            /** Zone Id */
+            zone_id: string;
+            /**
+             * Zone Type
+             * @enum {string}
+             */
+            zone_type: "indoor" | "outdoor" | "sheltered" | "mobile";
+        };
+        /** TaskPolicy */
+        TaskPolicy: {
+            alternative: components["schemas"]["Policy_str_"];
+            backlog: components["schemas"]["Policy_BacklogPolicy_"];
+            maximum_segments: components["schemas"]["Policy_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_9223372036854775807_____"];
+            preferred_slots: components["schemas"]["Policy_tuple_int__________"];
+            scenario_eligibility: components["schemas"]["Policy_dict_str__tuple_bool___________"];
+            /** Task Id */
+            task_id: string;
+            team_skills: components["schemas"]["Policy_dict_str__Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_9223372036854775807______"];
+        };
+        /** TravelPolicy */
+        TravelPolicy: {
+            /** Destination */
+            destination: string;
+            /** Exposure Zones */
+            exposure_zones: string[];
+            /** Origin */
+            origin: string;
+        };
+        /** ValidationResponse */
+        ValidationResponse: {
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Simulation Only
+             * @default true
+             * @constant
+             */
+            simulation_only: true;
+            /** Valid */
+            valid: boolean;
+            /** Violations */
+            violations: string[];
+        };
+        /** WageResponse */
+        WageResponse: {
+            /** Bpr Pct */
+            bpr_pct: number | null;
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Projected Only
+             * @default true
+             * @constant
+             */
+            projected_only: true;
+            /** Projections */
+            projections: components["schemas"]["WageRow"][];
+            /** Wpr Pct */
+            wpr_pct: number | null;
+        };
+        /** WageRow */
+        WageRow: {
+            /** Capped Baseline Preserved Paise */
+            capped_baseline_preserved_paise: number;
+            /** Expected Pay Paise */
+            expected_pay_paise: number;
+            /** Owed Pay Paise */
+            owed_pay_paise: number;
+            /** Potential Income Gap Paise */
+            potential_income_gap_paise: number;
+            /** Projected Retained Pay Paise */
+            projected_retained_pay_paise: number;
+            /** Worker Id */
+            worker_id: string;
+        };
+        /**
+         * WorkerExecutionPrefix
+         * @description Per-worker historical prefix with boundary state and decomposed realized earnings (IMP-021).
+         */
+        WorkerExecutionPrefix: {
+            /** Accumulated Rest Slots */
+            accumulated_rest_slots: number;
+            /** Accumulated Work Slots */
+            accumulated_work_slots: number;
+            /** Applied Allowance Paise */
+            applied_allowance_paise: number;
+            /** Applied Guarantee Paise */
+            applied_guarantee_paise: number;
+            /** Boundary Zone Id */
+            boundary_zone_id: string;
+            /** Outdoor Work Slots */
+            outdoor_work_slots: number[];
+            /** Realized Productive Pay Paise */
+            realized_productive_pay_paise: number;
+            /** Rest Reset Slots */
+            rest_reset_slots: number[];
+            /** Slots */
+            slots: components["schemas"]["ExecutionPrefixSlot"][];
+            /** Worked Slots */
+            worked_slots: number[];
+            /** Worker Id */
+            worker_id: string;
+        };
+        /** WorkerInput */
+        WorkerInput: {
+            /** Available From */
+            available_from: string;
+            /** Available Until */
+            available_until: string;
+            /** Baseline Pay Paise */
+            baseline_pay_paise: number | null;
+            /** Display Name */
+            display_name: string;
+            /** Guaranteed Pay Paise */
+            guaranteed_pay_paise: number | null;
+            /** History Ug H M3 */
+            history_ug_h_m3: (number | null)[];
+            /** Home Zone Id */
+            home_zone_id: string;
+            /** Hourly Rate Paise */
+            hourly_rate_paise: number | null;
+            /** Maximum Continuous Slots */
+            maximum_continuous_slots: number;
+            /** Maximum Work Minutes */
+            maximum_work_minutes: number;
+            /** Minimum Break Slots */
+            minimum_break_slots: number;
+            /** Paid Break Policy */
+            paid_break_policy: string | null;
+            /** Partial Day Policy */
+            partial_day_policy: string | null;
+            /** Pay Rounding */
+            pay_rounding: string | null;
+            /** Pay Terms Reference */
+            pay_terms_reference: string | null;
+            /**
+             * Pay Type
+             * @enum {string}
+             */
+            pay_type: "hourly" | "daily" | "salaried" | "piece" | "unknown";
+            /** Prohibited Zones */
+            prohibited_zones: string[];
+            /** Qualification Reference */
+            qualification_reference: string;
+            /** Rate Paise */
+            rate_paise: number | null;
+            /** Skills */
+            skills: string[];
+            /** Worker Id */
+            worker_id: string;
+        };
+        /** WorkerPolicy */
+        WorkerPolicy: {
+            /** Comparable History */
+            comparable_history: boolean;
+            duty: components["schemas"]["Policy_DutyPolicy_"];
+            exposure_cap_scaled: components["schemas"]["Policy_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0___Le_le_9223372036854775807_____"];
+            outdoor_limit: components["schemas"]["Policy_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Gt_gt_0___Le_le_9223372036854775807_____"];
+            overtime: components["schemas"]["Policy_OvertimePolicy_"];
+            pay: components["schemas"]["Policy_PayPolicy_"];
+            preferred_slots: components["schemas"]["Policy_tuple_int__________"];
+            /** Worker Id */
+            worker_id: string;
+        };
+        /** ZoneInput */
+        ZoneInput: {
+            /** Capacity */
+            capacity: number;
+            /** Zone Id */
+            zone_id: string;
+            /**
+             * Zone Type
+             * @enum {string}
+             */
+            zone_type: "indoor" | "outdoor" | "sheltered" | "mobile";
         };
     };
     responses: never;
@@ -63,6 +1394,1218 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    validate_import_imports_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intervention_interventions_evaluate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    runs_planning_runs_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_planning_runs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_run_planning_runs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plans_planning_runs__job_id__plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    snapshots_planning_snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_snapshot_planning_snapshots__snapshot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_plan_plans__plan_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_plan_plans__plan_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    wages_plans__plan_id__wageshield_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    regulatory_evidence_regulations_evidence_get: {
+        parameters: {
+            query: {
+                site_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulatoryEvidenceResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_regulations_refresh_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    regulatory_review_regulations_reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegulatoryReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

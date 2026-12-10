@@ -144,3 +144,8 @@ Explicit daily entitlement is settled once on an attended day; explicit salaried
 
 
 - **IMP-022 (2026-12-09, Approved):** User explicitly authorized additive migration 0006 and evidence/lease contracts for the final bounded B05 escalation: organization-scoped execution FKs; immutable reviewed execution/earnings evidence; source-bound monitoring events and fenced leases; reviewed per-worker suspension entitlements and backlog releases. Preserve 0001–0005 and accepted mathematics. Historical records receive no fabricated verification/binding; unsafe existing FK data blocks upgrade pending reconciliation. B06 authentication and operational approval remain excluded. Rollback requires restoring a pre-upgrade backup rather than deleting evidence.
+
+
+## IMP-023 — B06 authenticated API foundation (2026-12-10, Approved)
+
+User approved server-provisioned opaque bearer tokens, stored as hashes bound to actor, organization, roles and expiry; no public issuance endpoint or new dependencies. Additive migration 0007 provides durable API jobs, operation-scoped idempotency, immutable audit events and snapshot/request/intervention lineage. Typed OpenAPI includes WageShield reads and reviewer-only regulatory evidence submission. Preserve 0001–0006 and accepted solver/services. Solves execute only in the isolated worker; only independently validated simulation results are exposed. Existing simulation and operational approval gates remain enforced. Restore a pre-upgrade backup for rollback; do not discard historical audit evidence.

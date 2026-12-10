@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-import pymupdf
+from pdf_fixture import text_pdf
 import httpx
 import pytest
 
@@ -33,16 +33,12 @@ def test_caqm_document_fetch_allowlist_and_streaming_limit() -> None:
         fetch_caqm_document("https://caqm.nic.in/big.pdf", transport=oversized_transport, max_bytes=1024)
 
 
-def test_genuine_html_and_pymupdf_pdf_extraction() -> None:
-    """Verify HTMLParser extraction and genuine PyMuPDF (fitz) PDF text extraction."""
+def test_genuine_html_and_pypdf_pdf_extraction() -> None:
+    """Verify HTMLParser extraction and genuine pypdf PDF text extraction."""
     html_text = extract_document_text(b"<html><body><script>bad()</script><p>CAQM Order IV</p></body></html>", "html")
     assert html_text == "CAQM Order IV"
 
-    pdf_doc = pymupdf.open()
-    page = pdf_doc.new_page()
-    page.insert_text((72, 72), "CAQM GRAP-IV Order")
-    pdf_bytes = pdf_doc.tobytes()
-    pdf_doc.close()
+    pdf_bytes = text_pdf("CAQM GRAP-IV Order")
 
     assert extract_document_text(pdf_bytes, "pdf") == "CAQM GRAP-IV Order"
 

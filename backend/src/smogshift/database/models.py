@@ -901,3 +901,78 @@ Index("uq_monitor_running_org",MonitoringJob.organization_id,unique=True,
 for immutable_model in (ExecutionReview,InterventionAuthorization,MonitoringSource):
     event.listen(immutable_model,"before_update",_prevent_snapshot_update)
     event.listen(immutable_model,"before_delete",_prevent_snapshot_delete)
+
+
+# IMP-023: authentication and API lifecycle are distinct from solver/monitor statuses.
+class ApiCredential(Base):
+    __tablename__ = "api_credentials"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    actor_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False)
+    roles_json: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    __table_args__ = (CheckConstraint("length(token_hash)=64 AND json_valid(roles_json)",name="ck_api_credential"),)
+
+
+class ApiSnapshotBinding(Base):
+    __tablename__ = "api_snapshot_bindings"
+    snapshot_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    scenario_set_id: Mapped[str] = mapped_column(ForeignKey("scenario_sets.scenario_set_id"), nullable=False)
+    parent_snapshot_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    intervention_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    hypothetical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    __table_args__ = (
+        ForeignKeyConstraint(["snapshot_id","organization_id"],["snapshots.snapshot_id","snapshots.organization_id"],name="fk_api_snapshot_org"),
+        ForeignKeyConstraint(["parent_snapshot_id","organization_id"],["snapshots.snapshot_id","snapshots.organization_id"],name="fk_api_snapshot_parent_org"),
+        CheckConstraint("json_valid(request_json) AND length(request_hash)=64",name="ck_api_snapshot_request"),
+    )
+
+
+class ApiJob(Base):
+    __tablename__ = "api_jobs"
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.organization_id"), nullable=False)
+    actor_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    operation: Mapped[str] = mapped_column(String(32), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    result_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    lease_token: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    result_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    __table_args__ = (
+        UniqueConstraint("organization_id","operation","idempotency_key",name="uq_api_job_idempotency"),
+        ForeignKeyConstraint(["snapshot_id","organization_id"],["snapshots.snapshot_id","snapshots.organization_id"],name="fk_api_job_snapshot_org"),
+        ForeignKeyConstraint(["result_run_id","organization_id"],["optimization_runs.run_id","optimization_runs.organization_id"],name="fk_api_job_result_org"),
+        CheckConstraint("status IN ('queued','running','completed','partial','failed','cancelled')",name="ck_api_job_status"),
+        CheckConstraint("json_valid(payload_json) AND json_valid(result_json)",name="ck_api_job_json"),
+    )
+
+
+class ApiAuditEvent(Base):
+    __tablename__ = "api_audit_events"
+    event_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.organization_id"), nullable=True)
+    actor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    versions_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    __table_args__ = (CheckConstraint("json_valid(versions_json)",name="ck_api_audit_versions"),)
+
+
+for immutable_model in (ApiSnapshotBinding, ApiAuditEvent):
+    event.listen(immutable_model,"before_update",_prevent_snapshot_update)
+    event.listen(immutable_model,"before_delete",_prevent_snapshot_delete)

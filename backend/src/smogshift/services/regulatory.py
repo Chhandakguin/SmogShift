@@ -1,4 +1,4 @@
-"""Official CAQM/CPCB/MoEF regulatory document ingestion, streaming size bounds, PyMuPDF/HTML parsing, and freshness."""
+"""Official CAQM/CPCB/MoEF regulatory document ingestion, streaming size bounds, pypdf/HTML parsing, and freshness."""
 
 import hashlib
 import re
@@ -7,7 +7,8 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urlparse
 
-import pymupdf  # PyMuPDF
+from pypdf import PdfReader
+from io import BytesIO
 import httpx
 
 REGULATORY_TIMEOUT = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
@@ -74,10 +75,12 @@ def fetch_caqm_document(
 
 
 def extract_document_text(content_bytes: bytes, content_type: str = "html") -> str:
-    """Parse HTML via html.parser or PDF via PyMuPDF (fitz)."""
+    """Parse HTML via html.parser or text-based PDF via pypdf."""
     if content_type == "pdf" or content_bytes.startswith(b"%PDF"):
-        with pymupdf.open(stream=content_bytes, filetype="pdf") as doc:
-            pages = [page.get_text("text") for page in doc]
+        reader = PdfReader(BytesIO(content_bytes), strict=True)
+        if reader.is_encrypted or len(reader.pages) > 200:
+            raise ValueError("Encrypted or oversized PDF requires human review")
+        pages = [page.extract_text() or "" for page in reader.pages]
         return re.sub(r"\s+", " ", " ".join(pages)).strip()
 
     parser = _HTMLTextExtractor()

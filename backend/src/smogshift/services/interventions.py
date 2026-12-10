@@ -70,6 +70,7 @@ class CounterfactualResult:
     is_hypothetical: bool = False
     verified_evidence_refs: tuple[str, ...] = ()
     simulation_assumption: str | None = None
+    counterfactual_request: SolveRequest | None = None
     recommendation: None = None
     recommendation_reason: str = "No automatic recommendation; human review required"
 
@@ -617,6 +618,7 @@ def evaluate_counterfactual_intervention(
             unscheduled = tuple(t.task_id for t in cf_inputs.tasks if t.task_id not in selected)
 
     return CounterfactualResult(
+        counterfactual_request=cf_req,
         intervention_kind=kind,
         baseline_validated=base_rep.validated,
         counterfactual_validated=cf_validated,

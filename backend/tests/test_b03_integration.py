@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import pymupdf
+from pdf_fixture import text_pdf
 import httpx
 import pytest
 from alembic import command
@@ -58,10 +58,7 @@ def test_candidate_ingestion_preserves_forecast_scenarios_and_pdf(tmp_path: Path
             },
         )
     )
-    pdf_doc = pymupdf.open()
-    pdf_doc.new_page().insert_text((72, 72), "CAQM GRAP-IV Order")
-    pdf_bytes = pdf_doc.tobytes()
-    pdf_doc.close()
+    pdf_bytes = text_pdf("CAQM GRAP-IV Order")
     reg_transport = httpx.MockTransport(lambda req: httpx.Response(200, content=pdf_bytes))
 
     f_res = fetch_open_meteo_forecast(28.6139, 77.2090, transport=forecast_transport)

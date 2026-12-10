@@ -1,1 +1,0 @@
-"""SmogShift monitoring process package."""

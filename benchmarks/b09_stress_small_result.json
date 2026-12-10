@@ -1,0 +1,2374 @@
+{
+  "benchmark": "B09-stress-tests",
+  "executed_cases": [
+    "early",
+    "late",
+    "spike",
+    "persistent"
+  ],
+  "executed_seeds": [
+    42,
+    101,
+    202
+  ],
+  "limitations": "Synthetic seeded Construction fixtures using identical regional PM2.5 concentrations across zones per V5.0 synthetic fixture semantics; not field validation (docs/BENCHMARKS.md).",
+  "metric_definitions": {
+    "RP_pct": "100 * (E_rob_base - E_det_base) / E_det_base",
+    "WI_pct": "100 * (E_det_worst - E_rob_worst) / E_det_worst (negative = robust worse; 0 = null)",
+    "bpr": "D106 capped individual baseline preservation: sum(min(actual_i, baseline_i)) / sum(baseline_i)",
+    "exposure_ug_h_m3_formula": "exposure_scaled / 600",
+    "exposure_unit": "tenths_ug_m3_minutes",
+    "wpr": "Uncapped wage preservation ratio: sum(actual_i) / sum(baseline_i)"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "predeclared_cases": [
+    "early",
+    "late",
+    "spike",
+    "persistent"
+  ],
+  "predeclared_protocol": true,
+  "predeclared_seeds": [
+    42,
+    101,
+    202
+  ],
+  "protocol_version": "b09-stress-v1",
+  "python": "3.14.3",
+  "runs": [
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.004,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "Constructive search budget exhausted; feasibility unknown",
+          "runtime_seconds": 15.002,
+          "status": "TIMEOUT",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1584000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.618,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 486000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1944000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.545,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.8819,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 1.59,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "f2832d07e7ba4012dd721ae0f66e181fe9aba73d49739cf0dd794157af1c89ca",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 118500,
+        "t_score": 6,
+        "u_slots": 14
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S02_early"
+      ],
+      "seed": 42,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "early",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "H25: candidate target floors not met",
+          "runtime_seconds": 13.454,
+          "status": "NO_VALIDATED_CANDIDATE",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1584000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.574,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 456000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1824000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.473,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.824,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.611,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "19be646078b40fd1a78cdb550a5a4b4472726146f27367a1cbc5c10c37fa7452",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 118500,
+        "t_score": 6,
+        "u_slots": 14
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S03_late"
+      ],
+      "seed": 42,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "late",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "Constructive search budget exhausted; feasibility unknown",
+          "runtime_seconds": 15.001,
+          "status": "TIMEOUT",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1584000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.566,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 504000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 2016000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.503,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.8887,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.56,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "f347e4686ac18260f578a459cc75fdfcdbec7a5957e85d7fb9c2a1f8094cb6b3",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 118500,
+        "t_score": 6,
+        "u_slots": 14
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S04_spike"
+      ],
+      "seed": 42,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "spike",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "Constructive search budget exhausted; feasibility unknown",
+          "runtime_seconds": 15.001,
+          "status": "TIMEOUT",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 1584000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.641,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 118500,
+          "baseline_pay_paise": 118500,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 118500,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 118500,
+            "G": 0,
+            "M": 513000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 14,
+            "Z": 2052000
+          },
+          "productive_minutes": 420,
+          "runtime_seconds": 0.613,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.9563,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.714,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "71a616565f2a501d97af5f94ec34d8b942900a7934236862aacb4cae90183a20",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 118500,
+        "t_score": 6,
+        "u_slots": 14
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S05_persistent"
+      ],
+      "seed": 42,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "persistent",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "detail": "",
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 486000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 20,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1944000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 14.006,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "status": "VALIDATED_SIMULATION",
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 396000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1584000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.706,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B3_robust": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 486000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1944000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.661,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.9363,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.725,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "c60bbfc5cf53c2930a487ed67e6ddbc03fe2ddb65a091ec8fbcf016128199e66",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 98000,
+        "t_score": 4,
+        "u_slots": 10
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S02_early"
+      ],
+      "seed": 101,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "early",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.003,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "Constructive search budget exhausted; feasibility unknown",
+          "runtime_seconds": 15.002,
+          "status": "TIMEOUT",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 396000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1584000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.83,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B3_robust": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 456000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1824000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.701,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.8446,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.918,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "d3bd55be0f830c11a7107ab0387fdbcf1a91ce21d6aeebf1f68e8e96d3ad75a6",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 98000,
+        "t_score": 4,
+        "u_slots": 10
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S03_late"
+      ],
+      "seed": 101,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "late",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "detail": "",
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 504000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 20,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 2016000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 14.249,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "status": "VALIDATED_SIMULATION",
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 396000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1584000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.742,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B3_robust": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 504000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 2016000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.78,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 1.0512,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.648,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "47b3a92231b69a6b75eb898991f8e569616a4b8709800982ee963814ed01583b",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 98000,
+        "t_score": 4,
+        "u_slots": 10
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S04_spike"
+      ],
+      "seed": 101,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "spike",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "detail": "",
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 513000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 20,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 2052000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 13.666,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "status": "VALIDATED_SIMULATION",
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 396000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 1584000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.815,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        },
+        "B3_robust": {
+          "actual_pay_paise": 98000,
+          "baseline_pay_paise": 172000,
+          "bpr": 0.569767,
+          "bpr_pct": 56.9767,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 98000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 74000,
+          "metrics": {
+            "B": 98000,
+            "G": 10000,
+            "M": 513000,
+            "S01": 4,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 4,
+            "U": 10,
+            "Z": 2052000
+          },
+          "productive_minutes": 300,
+          "runtime_seconds": 0.778,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 0.569767,
+          "wpr_pct": 56.9767
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.9546,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.69,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "a2fdf5d91b6f3f8c40755fb8c079eabd20345eb67b8afb983a5979aa561f1d69",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 98000,
+        "t_score": 4,
+        "u_slots": 10
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S05_persistent"
+      ],
+      "seed": 101,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "persistent",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "H25: candidate target floors not met",
+          "runtime_seconds": 14.996,
+          "status": "NO_VALIDATED_CANDIDATE",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1584000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.364,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S02_early": 1944000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S02_early": 3240.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1944000,
+          "exposure_worst_ug_h_m3": 3240.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 486000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1944000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.396,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 1.0879,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.689,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "daa4479fe58ab73e0b17062a535a6da130b442ac5ba6530da4797e164f0f47ed",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 133000,
+        "t_score": 6,
+        "u_slots": 13
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S02_early"
+      ],
+      "seed": 202,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "early",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.001,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "H25: candidate target floors not met",
+          "runtime_seconds": 13.361,
+          "status": "NO_VALIDATED_CANDIDATE",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1584000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.445,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S03_late": 1824000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S03_late": 3040.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 1824000,
+          "exposure_worst_ug_h_m3": 3040.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 456000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1824000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.38,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.8539,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.517,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "9c7421395eeb9b4d04aa5b37c65778faff6371e8a67903a98a350d307619dbf9",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 133000,
+        "t_score": 6,
+        "u_slots": 13
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S03_late"
+      ],
+      "seed": 202,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "late",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.001,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "H25: candidate target floors not met",
+          "runtime_seconds": 14.899,
+          "status": "NO_VALIDATED_CANDIDATE",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1584000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.431,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S04_spike": 2016000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S04_spike": 3360.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2016000,
+          "exposure_worst_ug_h_m3": 3360.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 504000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 2016000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.411,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.9536,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.505,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "5df8fa163deca6c8d74f453ef3b3fd65df4ee0af22083402d89408c77acccb3a",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 133000,
+        "t_score": 6,
+        "u_slots": 13
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S04_spike"
+      ],
+      "seed": 202,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "spike",
+      "tasks": 3,
+      "workers": 4
+    },
+    {
+      "comparators": {
+        "B0_original_diagnostic": {
+          "runtime_seconds": 0.002,
+          "validation_errors": [
+            "H01/H22: assignment is prohibited in an applicable scenario",
+            "H06/H31: task qualification or location mismatch",
+            "H13: dependency completion or lag violated"
+          ],
+          "validation_status": "NOT_CONSTRUCTED"
+        },
+        "B1_greedy": {
+          "detail": "Constructive search budget exhausted; feasibility unknown",
+          "runtime_seconds": 15.001,
+          "status": "TIMEOUT",
+          "validation_status": "NOT_VALIDATED"
+        },
+        "B2_deterministic": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 396000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 1584000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.59,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        },
+        "B3_robust": {
+          "actual_pay_paise": 133000,
+          "baseline_pay_paise": 133000,
+          "bpr": 1.0,
+          "bpr_pct": 100.0,
+          "bpr_wpr_gap_paise": 0,
+          "capped_pay_paise": 133000,
+          "exposure_base_scaled": 1584000,
+          "exposure_base_ug_h_m3": 2640.0,
+          "exposure_scaled_by_scenario": {
+            "S01_base": 1584000,
+            "S05_persistent": 2052000
+          },
+          "exposure_ug_h_m3_by_scenario": {
+            "S01_base": 2640.0,
+            "S05_persistent": 3420.0
+          },
+          "exposure_ug_h_m3_divisor": 600,
+          "exposure_unit": "tenths_ug_m3_minutes",
+          "exposure_worst_scaled": 2052000,
+          "exposure_worst_ug_h_m3": 3420.0,
+          "income_loss_paise": 0,
+          "metrics": {
+            "B": 133000,
+            "G": 0,
+            "M": 513000,
+            "S01": 6,
+            "S02": 0,
+            "S03": 14,
+            "S04": 0,
+            "S05": 0,
+            "T": 6,
+            "U": 13,
+            "Z": 2052000
+          },
+          "productive_minutes": 390,
+          "runtime_seconds": 0.458,
+          "selected_tasks": [
+            "construction_T01",
+            "construction_T02",
+            "construction_T03"
+          ],
+          "stage_statuses": [
+            "OPTIMAL",
+            "OPTIMAL",
+            "SKIPPED",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL",
+            "OPTIMAL"
+          ],
+          "validation_status": "VALID",
+          "violations": [],
+          "wpr": 1.0,
+          "wpr_pct": 100.0
+        }
+      },
+      "comparison": {
+        "RP_pct": 0.0,
+        "WI_pct": 0.0,
+        "b2_validation_status": "VALID",
+        "b3_validation_status": "VALID",
+        "base_exposure_delta_scaled": 0,
+        "base_exposure_delta_ug_h_m3": 0.0,
+        "bpr_delta_pct": 0.0,
+        "outcome_classification": "null_equivalent",
+        "runtime_ratio_b3_over_b2": 0.7763,
+        "worst_exposure_delta_scaled": 0,
+        "worst_exposure_delta_ug_h_m3": 0.0,
+        "wpr_delta_pct": 0.0
+      },
+      "discovered_target_count": 3,
+      "discovery_seconds": 0.527,
+      "discovery_stage_statuses": [
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL",
+        "OPTIMAL"
+      ],
+      "exposure_ug_h_m3_divisor": 600,
+      "exposure_unit": "tenths_ug_m3_minutes",
+      "fixture_sha256": "7412a4a3e1c75253fa14a8666f0e9ca8f8520938e2e66329505da4037ac034ae",
+      "industry": "Construction",
+      "matched_target": {
+        "b_paise": 133000,
+        "t_score": 6,
+        "u_slots": 13
+      },
+      "protocol_version": "b09-stress-v1",
+      "region_label": "Delhi NCR (synthetic)",
+      "scenarios": [
+        "S01_base",
+        "S05_persistent"
+      ],
+      "seed": 202,
+      "slot_count": 8,
+      "slot_minutes": 30,
+      "small": true,
+      "stress_case": "persistent",
+      "tasks": 3,
+      "workers": 4
+    }
+  ],
+  "small": true,
+  "suite_runtime_seconds": 199.41,
+  "summary": {
+    "cherry_picking_prohibited": true,
+    "outcome_counts": {
+      "incomplete_comparison": 0,
+      "negative_robust_worse": 0,
+      "no_target_discovered": 0,
+      "null_equivalent": 12,
+      "robust_improved": 0
+    },
+    "outcome_counts_by_case": {
+      "early": {
+        "incomplete_comparison": 0,
+        "negative_robust_worse": 0,
+        "no_target_discovered": 0,
+        "null_equivalent": 3,
+        "robust_improved": 0
+      },
+      "late": {
+        "incomplete_comparison": 0,
+        "negative_robust_worse": 0,
+        "no_target_discovered": 0,
+        "null_equivalent": 3,
+        "robust_improved": 0
+      },
+      "persistent": {
+        "incomplete_comparison": 0,
+        "negative_robust_worse": 0,
+        "no_target_discovered": 0,
+        "null_equivalent": 3,
+        "robust_improved": 0
+      },
+      "spike": {
+        "incomplete_comparison": 0,
+        "negative_robust_worse": 0,
+        "no_target_discovered": 0,
+        "null_equivalent": 3,
+        "robust_improved": 0
+      }
+    },
+    "total_runs": 12
+  }
+}
