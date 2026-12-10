@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Candidate, type CopilotResponse, type Health, type JobResponse, type PlanResponse, type SnapshotResponse, type ValidationResponse, type WageResponse } from "./api";
-import { LegalPage, ProfilePage, PublicHome, RequestAccessPage, SignInPage, type PageId } from "./pages";
+import { LegalPage, Logo, ProfilePage, PublicHome, RequestAccessPage, SignInPage } from "./pages";
 
 const Icon = ({ d }: { d: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -24,6 +24,12 @@ const NAV_GROUPS: { label: string; ids: ScreenId[] }[] = [
   { label: "Explore", ids: ["whatif", "copilot", "audit"] },
 ];
 const screenById = (id: ScreenId) => SCREENS.find((s) => s.id === id)!;
+const SLUGS: Record<ScreenId, string> = { command: "command-center", air: "air-intelligence", import: "workforce-data-import", shift: "shiftopt", wage: "wageshield", backlog: "task-backlog", regula: "regulaguard", whatif: "what-if-studio", copilot: "ai-copilot", audit: "audit-reports" };
+const screenFromPath = (path: string): ScreenId => {
+  const seg = path.replace(/^\/workspace\/?/, "").split("/")[0];
+  return (Object.entries(SLUGS).find(([, v]) => v === seg)?.[0] as ScreenId) ?? "command";
+};
+const isProtectedPath = (p: string) => p.startsWith("/workspace") || p === "/profile";
 
 function exposureBars(c?: Candidate) {
   if (!c?.exposure_scaled) return null;
@@ -45,7 +51,18 @@ function exposureBars(c?: Candidate) {
 }
 
 export function App() {
-  const [screen, setScreen] = useState<ScreenId>("command");
+  const [route, setRoute] = useState(() => (typeof window !== "undefined" ? window.location.pathname : "/"));
+  const navigate = useCallback((path: string, replace = false) => {
+    if (replace) window.history.replaceState(null, "", path); else window.history.pushState(null, "", path);
+    setRoute(path.split("?")[0]);
+  }, []);
+  useEffect(() => {
+    const onPop = () => setRoute(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const screen = screenFromPath(route);
+  const setScreen = (id: ScreenId) => navigate(`/workspace/${SLUGS[id]}`);
   const [navOpen, setNavOpen] = useState(false);
   const [token, setToken] = useState(() => { try { return localStorage.getItem("smogshift_token") ?? ""; } catch { return ""; } });
   const [health, setHealth] = useState<Health | null>(null);
@@ -70,7 +87,7 @@ export function App() {
   const [siteId, setSiteId] = useState("");
   const [docId, setDocId] = useState("");
   const pollRef = useRef<number | null>(null);
-  const [page, setPage] = useState<PageId>("home");
+  const signOut = () => { setToken(""); try { localStorage.removeItem("smogshift_token"); } catch { /* ignore */ } navigate("/sign-in"); };
   const [copilotMsg, setCopilotMsg] = useState("");
   const [copilotResult, setCopilotResult] = useState<CopilotResponse | null>(null);
 
@@ -246,26 +263,35 @@ export function App() {
       </section></>),
   };
 
-  if (page === "home") return <PublicHome go={setPage} />;
-  if (page === "signin") return <SignInPage go={setPage} onToken={(t) => { setToken(t); try { localStorage.setItem("smogshift_token", t); } catch { /* storage unavailable */ } setPage("workspace"); }} />;
-  if (page === "access") return <RequestAccessPage go={setPage} />;
-  if (page === "profile") return <ProfilePage token={token} go={setPage} />;
-  if (page === "legal") return <LegalPage go={setPage} />;
+  const go = navigate;
+  const handleToken = (t: string) => { setToken(t); try { localStorage.setItem("smogshift_token", t); } catch { /* storage unavailable */ } const next = new URLSearchParams(window.location.search).get("next"); navigate(next && isProtectedPath(next) ? next : "/workspace/command-center"); };
+  if (isProtectedPath(route) && !token) {
+    return <SignInPage go={go} onToken={handleToken} />;
+  }
+  if (route === "/" || route === "") return <PublicHome go={go} />;
+  if (route === "/sign-in") return <SignInPage go={go} onToken={handleToken} />;
+  if (route === "/request-access") return <RequestAccessPage go={go} />;
+  if (route.startsWith("/legal")) {
+    const section = route.includes("terms") ? "terms" : route.includes("cookies") ? "cookies" : "privacy";
+    return <LegalPage go={go} section={section} />;
+  }
   return (
     <div className="layout">
       <nav className={`rail ${navOpen ? "open" : ""}`} aria-label="Primary">
-        <h1>SmogShift</h1><p className="sub">Pan-India · Simulation</p>
+        <Logo light /><p className="sub">Pan-India · Simulation</p>
         {NAV_GROUPS.map((g) => (
           <div key={g.label} className="navGroup"><p className="navGroupLabel">{g.label}</p>
-            {g.ids.map((id) => { const s = screenById(id); return (
-              <button key={s.id} className={`navbtn ${screen === s.id ? "active" : ""}`} onClick={() => { setScreen(s.id); setNavOpen(false); }}>
-                <Icon d={s.icon} />{s.label}
-              </button> ); })}
+            {g.ids.map((id) => {
+              const s = screenById(id); return (
+                <a key={s.id} href={`/workspace/${SLUGS[s.id]}`} className={`navbtn ${screen === s.id && route !== "/profile" ? "active" : ""}`} onClick={(e) => { e.preventDefault(); setScreen(s.id); setNavOpen(false); }}>
+                  <Icon d={s.icon} />{s.label}
+                </a>);
+            })}
           </div>
         ))}
         <div className="navGroup"><p className="navGroupLabel">Account</p>
-          <button className="navbtn" onClick={() => setPage("profile")}>Profile</button>
-          <button className="navbtn" onClick={() => setPage("home")}>Home</button>
+          <button className="navbtn" onClick={() => navigate("/profile")}>Profile</button>
+          <button className="navbtn" onClick={() => navigate("/")}>Home</button>
         </div>
       </nav>
       <div className="main">

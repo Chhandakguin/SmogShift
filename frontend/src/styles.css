@@ -58,3 +58,95 @@ pre.json{background:var(--plum);color:#fff;padding:14px;border-radius:10px;overf
  .menuBtn{display:inline-block}.main{padding:0 14px 32px}.hero{font-size:32px;line-height:36px}
 }
 .public{max-width:1100px;margin:0 auto;padding:24px}.narrow{max-width:640px}.pubTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.heroCard{background:var(--plum);color:#fff;border-radius:16px;padding:48px 32px;margin-bottom:24px}.editorialHero{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(2rem,5vw,3.5rem);line-height:1.05}.eyebrow{color:var(--marigold);letter-spacing:.12em;text-transform:uppercase;font-size:.8rem}.cardGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0}.linkBtn{background:none;border:none;color:var(--plum);cursor:pointer;font:inherit;text-decoration:underline}.fadeUp{animation:fadeUp .7s ease both}@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.profileGrid{display:grid;grid-template-columns:140px 1fr;gap:8px}.navGroup{margin-top:16px}.navGroupLabel{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--marigold);margin:0 0 6px 8px}.copilotResult{margin-top:16px;padding:16px;border-left:4px solid var(--marigold);background:#fff}.legal h2{margin-top:24px}
+
+/* Public homepage and sign-in follow the approved Stitch desktop and mobile layouts. */
+.publicPage{min-height:100vh;display:flex;flex-direction:column;background:var(--silver)}
+.publicPage main{flex:1}
+.publicPage a,.authLayout a{text-decoration:none}
+.publicPage a:focus-visible,.authLayout a:focus-visible,.authLayout button:focus-visible{outline:2px solid var(--marigold);outline-offset:3px}
+.pubHeader{height:64px;position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 max(24px,calc((100vw - 1280px)/2));background:rgba(243,245,247,.97);border-bottom:1px solid var(--outline)}
+.logoWrap{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.logoMark{width:32px;height:32px;border-radius:5px;background:var(--plum);color:var(--marigold);display:grid;place-items:center;flex:none}
+.logoText{font-family:var(--sans);font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--plum)}
+.logoText.light{color:#fff}
+.authAside .logoMark,.legalFooter .logoMark{background:var(--marigold);color:var(--plum)}
+.pubNav,.pubActions{display:flex;align-items:center;gap:24px}
+.pubNav a{font-size:15px;font-weight:600;color:var(--ink)}
+.pubNav a:hover{color:var(--plum)}
+.pubActions{gap:8px}
+.btnGhost,.btnPrimaryLink,.btnOutlineLight{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:5px;font-size:15px;font-weight:700;line-height:22px}
+.btnGhost{background:var(--card);border:1px solid var(--outline);color:var(--plum)}
+.btnPrimaryLink{background:var(--marigold);border:1px solid var(--marigold);color:var(--plum)}
+.btnPrimaryLink:hover{background:#dda100}.btnGhost:hover{background:#e2e8ee}
+.btnOutlineLight{border:1px solid rgba(255,255,255,.35);color:#fff;background:transparent}
+.btnOutlineLight:hover{background:rgba(255,255,255,.1)}
+.btnPrimaryLink.large,.btnOutlineLight.large{min-height:48px;padding:11px 24px}
+.stitchHero{position:relative;isolation:isolate;overflow:hidden;min-height:82vh;display:flex;align-items:center;justify-content:center;background:var(--plum);color:#fff;border-bottom:1px solid #372b46}
+.contourSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.2;z-index:0}
+.stitchHeroInner{position:relative;z-index:1;width:min(100%,768px);padding:80px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:24px}
+.stitchHeroTitle{font:400 clamp(38px,5vw,64px)/1.06 var(--serif);letter-spacing:-1px;margin:0;text-wrap:balance}
+.italicGold{font-style:italic;color:var(--marigold)}
+.stitchHeroSub{font:400 clamp(26px,3.2vw,44px)/1.1 var(--serif);margin:0;color:rgba(255,255,255,.9)}
+.stitchHeroBody{font-size:18px;line-height:28px;max-width:580px;margin:0;color:rgba(255,255,255,.82)}
+.stitchHeroCtas{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding-top:8px}
+.stitchSection,.stitchDarkSection{padding:80px max(24px,calc((100vw - 1280px)/2))}
+.stitchSection{background:var(--silver)}
+.stitchDarkSection{background:var(--plum);color:#fff}
+.eyebrowDark{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
+.stitchSection .sectionTitle,.stitchDarkSection .sectionTitleLight{font:600 30px/36px var(--sans);max-width:700px;margin:0 0 32px;color:var(--plum)}
+.stitchDarkSection .sectionTitleLight{color:#fff}
+.stitchSection .cardGrid,.stitchDarkSection .cardGrid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:24px}
+.stitchSection .card{margin:0;padding:24px;background:var(--frost);border-radius:8px;display:flex;flex-direction:column;gap:12px}
+.stitchSection .card h3{font:700 20px/26px var(--sans);margin:0}
+.stitchSection .card p,.darkCard p{font-size:16px;line-height:24px;margin:0}
+.stitchSection .card .muted{border-top:1px solid var(--outline);padding-top:16px;margin-top:auto}
+.chip{display:inline-block;align-self:flex-start;background:var(--card);border:1px solid var(--outline);border-radius:4px;padding:4px 8px;font-size:12px;font-weight:700;color:var(--plum)}
+.chip.ok{background:#c5ffca;color:#00210a}.chip.warn{background:#ffefd7;color:#412d00}
+.darkCard{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:24px}
+.darkCard h3{font:700 20px/26px var(--sans);margin:0 0 12px;color:#fff}
+.darkCard p{color:rgba(255,255,255,.85)}
+.stitchSection .row{align-items:center;justify-content:flex-start}.stitchSection .row>*{flex:0 0 auto}
+.legalFooter{background:var(--plum);color:#fff;padding:28px max(24px,calc((100vw - 1280px)/2)) 20px}
+.legalFooterInner{display:flex;justify-content:space-between;align-items:center;gap:24px}
+.legalFooterBrand{display:flex;flex-direction:column;gap:8px}.legalFooterBrand>span:last-child,.legalFooterNote{font-size:13px;color:rgba(255,255,255,.75)}
+.legalFooterNav{display:flex;flex-wrap:wrap;gap:24px}.legalFooterNav a{color:#fff;font-size:14px}
+.legalFooterNote{border-top:1px solid rgba(255,255,255,.16);padding-top:16px;margin:20px 0 0}
+.authLayout{min-height:100vh;display:grid;grid-template-columns:5fr 7fr}
+.authAside{position:relative;isolation:isolate;overflow:hidden;background:var(--plum);color:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:100vh;padding:32px}
+.authAsideTop,.authAsideMid,.authAsideFoot{position:relative;z-index:1}
+.authAsideTop,.authAsideFoot{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.authHomeLink{color:rgba(255,255,255,.85);font-size:13px;font-weight:600}
+.authAsideMid{padding:48px 0;max-width:390px}
+.authAsideTitle{font:400 44px/48px var(--serif);letter-spacing:-.6px;margin:0 0 24px;text-wrap:balance}
+.authAsideMid p{font-size:16px;line-height:24px;color:rgba(255,255,255,.85);margin:0}
+.authAsideFoot{border-top:1px solid rgba(255,255,255,.16);padding-top:16px;font-size:14px;color:rgba(255,255,255,.75)}
+.authMain{display:flex;flex-direction:column;justify-content:space-between;gap:40px;background:var(--silver);padding:32px}
+.authMainTop{display:flex;justify-content:flex-end}.authMainTop a{font-size:13px;font-weight:700;color:var(--plum)}
+.authCard{width:min(100%,448px);margin:auto;background:var(--frost);border:1px solid var(--outline);border-radius:8px;padding:24px}
+.authTitle{font:700 32px/38px var(--sans);letter-spacing:-.5px;margin:0 0 8px;color:var(--plum)}
+.authCard>.muted{font-size:16px;line-height:24px;margin:0 0 24px}
+.modeSwitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--card);border:1px solid var(--outline);border-radius:6px;margin-bottom:24px}
+.modeSwitch button{min-height:40px;padding:8px 10px;border:0;background:transparent;color:var(--muted);font-size:13px}
+.modeSwitch button.modeActive{background:var(--plum);color:#fff}
+.authCard form label,.authCard>div>label{font-size:13px;margin:0 0 8px}
+.authCard input{min-height:44px;margin-bottom:16px}
+.authCard .authSubmit{width:100%;min-height:44px;border:0;border-radius:5px}
+.authSuccess{margin-top:16px}.authSuccess p{font-size:14px;line-height:20px}
+.authCardFoot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--outline);padding-top:16px;margin-top:24px;font-size:14px;color:var(--muted)}
+.authCardFoot .linkBtn,.authFooter a{color:var(--plum);font-size:13px;font-weight:700}
+.authFooter{width:min(100%,448px);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted);font-size:14px}
+.authFooter a{font-weight:500}
+@media(max-width:900px){
+ .pubNav{display:none}.stitchSection .cardGrid,.stitchDarkSection .cardGrid{grid-template-columns:1fr}
+ .authLayout{grid-template-columns:1fr}.authAside{min-height:280px;padding:24px}.authAsideMid{padding:40px 0}.authAsideTitle{font-size:38px;line-height:42px}.authAsideFoot{display:none}
+ .authMain{min-height:620px;padding:24px}
+}
+@media(max-width:600px){
+ .pubHeader{height:64px;padding:0 16px;gap:8px}.pubActions{gap:4px}.pubActions .btnGhost,.pubActions .btnPrimaryLink{min-height:36px;padding:6px 8px;font-size:12px}
+ .logoMark{width:28px;height:28px}.logoText{font-size:17px}
+ .stitchHero{min-height:0}.stitchHeroInner{padding:72px 24px;gap:16px}.stitchHeroTitle{font-size:38px;line-height:42px;letter-spacing:-.5px}.stitchHeroSub{font-size:26px}.stitchHeroBody{font-size:16px;line-height:24px}.stitchHeroCtas{width:100%;flex-direction:column;gap:8px}.stitchHeroCtas a{width:100%}
+ .stitchSection,.stitchDarkSection{padding:48px 16px}.stitchSection .sectionTitle,.stitchDarkSection .sectionTitleLight{font-size:24px;line-height:30px}
+ .legalFooter{padding:24px 16px}.legalFooterInner{align-items:flex-start;flex-direction:column}.legalFooterNav{gap:12px 20px}
+ .authAside{min-height:240px;padding:20px}.authAsideMid{padding:28px 0}.authAsideTitle{font-size:32px;line-height:36px;margin-bottom:12px}.authAsideMid p{font-size:14px;line-height:20px}
+ .authMain{min-height:560px;padding:20px 16px}.authCard{padding:20px}.authFooter{flex-wrap:wrap}
+}
